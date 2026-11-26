@@ -123,8 +123,6 @@ public sealed class GiftsLayout
     // Heads stay at a crisp 2x (32 px); the 40 px cell is the touch target and room for the selection frame.
     public const int HeadCell = 40, HeadsPerRow = 6, HeadRows = 2;
     public readonly Rectangle Held, Nearest;
-    // Animal rows: name, 5 hearts, then the petted / fed / produce columns, at these x offsets from the row.
-    public const int AnimalRowH = 26, AnimalMax = 12, AnimalNameW = 96, AnimalHeartsX = 100, AnimalPetX = 186, AnimalFedX = 216, AnimalItemX = 246;
     public readonly Point VillagerAt, Content;
 
     public GiftsLayout(int w, int h)
@@ -137,9 +135,6 @@ public sealed class GiftsLayout
         Content = new(Held.X + TextInset, Held.Y + 86);
     }
 
-    /// <summary>Row i under the animal card's header line; row <see cref="AnimalMax"/> is the footer.</summary>
-    public Rectangle AnimalRow(int i) => Cell(new Point(VillagerAt.X, VillagerAt.Y + 28), 1, i, Nearest.Width - 2 * TextInset, AnimalRowH);
-
     /// <summary>Height of a loves/likes block: label, then the heads' rows (or one "Nobody" line).</summary>
     public static int HeadsHeight(int count) => 26 + (count == 0 ? 30 : (Math.Min(count, HeadsPerRow * HeadRows) + HeadsPerRow - 1) / HeadsPerRow * HeadCell);
 
@@ -149,7 +144,7 @@ public sealed class GiftsLayout
 
 public sealed class HereLayout
 {
-    public const int RowH = 36, HeaderH = 30, SectionGap = 8, IconW = 40, ColW = 64, FishCell = 44, FishGap = 4;
+    public const int RowH = 36, HeaderH = 30, HeartsW = 88, SectionGap = 8, IconW = 40, ColW = 64, FishCell = 44, FishGap = 4;
     public readonly Rectangle Card, View;
     public readonly int FishCols;
 

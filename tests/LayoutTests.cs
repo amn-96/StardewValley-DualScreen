@@ -41,9 +41,7 @@ public class LayoutTests
                 new[] { (today.Birthdays, Range(4, today.Portrait).Concat(Range(4, today.Mark)).ToArray()) },
                 new Rectangle[0], UnderHeader: true),
             new Screen("Gifts", new[] { l.Gifts.Held, l.Gifts.Nearest },
-                new[] { (l.Gifts.Held, Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)).Concat(Range(12, i => GiftsLayout.Head(new Point(l.Gifts.Content.X, l.Gifts.Content.Y + 34 + GiftsLayout.HeadsHeight(12) + 8), i))).ToArray()),
-                    (l.Gifts.Nearest, Range(GiftsLayout.AnimalMax + 1, l.Gifts.AnimalRow)) },
-
+                new[] { (l.Gifts.Held, Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)).Concat(Range(12, i => GiftsLayout.Head(new Point(l.Gifts.Content.X, l.Gifts.Content.Y + 34 + GiftsLayout.HeadsHeight(12) + 8), i))).ToArray()) },
                 Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)), UnderHeader: true),
             new Screen("Here", new[] { l.Here.Card },
                 new[]
@@ -51,6 +49,7 @@ public class LayoutTests
                     (l.Here.Card, new[] { l.Here.View }),
                     (l.Here.View, Range(40, i => l.Here.Fish(l.Here.View.Y, i)).Where(r => l.Here.View.Contains(r)).ToArray()),
                     (l.Here.View, Range(9, i => l.Here.Villager(l.Here.View.Y, i))),
+                    (l.Here.Row(l.Here.View.Y), AnimalRow(l.Here.Row(l.Here.View.Y))),
                 },
                 new Rectangle[0], UnderHeader: true),
             new Screen("People",
@@ -118,6 +117,30 @@ public class LayoutTests
                 new[] { (aim.Bar, Range(12, aim.Slot)), (aim.Map, new[] { aim.Rotate }) },
                 Range(12, aim.Slot).Append(aim.Rotate).ToArray()),
         };
+    }
+
+    /// <summary>An animal row: type icon, name, hearts, then the pet, fed and item columns.</summary>
+    static Rectangle[] AnimalRow(Rectangle row)
+    {
+        var pet = HereLayout.Col(row, 3, 0);
+        return new[]
+        {
+            new Rectangle(row.X, row.Y, HereLayout.IconW, row.Height),
+            new Rectangle(row.X + HereLayout.IconW, row.Y, HereLayout.NameW(row, 3, HereLayout.HeartsW), row.Height),
+            new Rectangle(pet.X - HereLayout.HeartsW, row.Y, HereLayout.HeartsW, row.Height),
+            pet, HereLayout.Col(row, 3, 1), HereLayout.Col(row, 3, 2),
+        };
+    }
+
+    [Theory]
+    [InlineData(620, 540)]
+    [InlineData(640, 480)]
+    public void Here_rows_leave_room_for_a_full_length_name(int w, int h)
+    {
+        var here = new Layouts(w, h, TabCount, 4).Here;
+        var row = here.Row(0);
+        Assert.True(HereLayout.NameW(row, 3, HereLayout.HeartsW) >= 240, "animal name column");
+        Assert.True(HereLayout.NameW(row, 5) >= 200, "crop name column");
     }
 
     static (Rectangle, Rectangle[])[] PickerGroups(PickerLayout picker, Rectangle card) => new[]

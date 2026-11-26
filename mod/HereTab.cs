@@ -4,6 +4,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.Locations;
 using SObject = StardewValley.Object;
 
 namespace DualScreen;
@@ -25,9 +26,32 @@ public partial class Panels
     static void TextIn(SpriteBatch b, string s, Rectangle col, int dy, Color c) =>
         Text(b, s, new Vector2(col.Center.X - Game1.smallFont.MeasureString(s).X / 2, col.Y + dy), c);
 
+    static readonly Dictionary<string, Item> itemCache = new();
+
+    static Item Cached(string qualifiedId) => itemCache.TryGetValue(qualifiedId, out var cached) ? cached : itemCache[qualifiedId] = ItemRegistry.Create(qualifiedId);
+
+    // Sampled twice a second: what's here and a fingerprint of its state, so the key stays cheap.
+    bool hereHasContent;
+    int hereContentKey;
+
+    void RefreshHereContent()
+    {
+        var h = new HashCode();
+        var house = Game1.currentLocation as AnimalHouse;
+        foreach (var animal in house?.animals.Values ?? Enumerable.Empty<FarmAnimal>())
+        {
+            h.Add(animal.myID.Value); h.Add(animal.friendshipTowardFarmer.Value / 200); h.Add(animal.wasPet.Value || animal.wasAutoPet.Value);
+            h.Add(animal.fullness.Value >= 200); h.Add(ToolReady(animal) ? animal.currentProduce.Value : null);
+        }
+        if (house != null) { h.Add(OnFloor(house)); h.Add(Game1.getFarm().piecesOfHay.Value); }
+        hereContentKey = h.ToHashCode();
+        hereHasContent = house?.animals.Length > 0;
+    }
+
     void AddHereKey(ref HashCode h)
     {
         var here = Game1.currentLocation;
+        h.Add(hereContentKey);
         h.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(here)); h.Add(Game1.timeOfDay); h.Add(Game1.player.fishCaught.Length);
         if (here.GetData()?.FishAreas.Count > 0) h.Add(Game1.player.TilePoint);
         foreach (var villager in People()) h.Add(villager.currentLocation == here);
@@ -40,11 +64,56 @@ public partial class Panels
         DrawScrolled(b, here.View, () =>
         {
             int top = here.View.Y - gridScroll, y = top;
+            y = DrawAnimals(b, y);
             y = DrawFish(b, y);
             if (y == top) y = DrawVillagers(b, y);
             hereHeight = y - top;
             gridScroll = Math.Min(gridScroll, MaxGridScroll);
         });
+    }
+
+    static bool ToolReady(FarmAnimal animal) =>
+        animal.currentProduce.Value != null && animal.isAdult() && animal.GetAnimalData().HarvestTool != null;
+
+    // Produce a coop or barn animal dropped overnight; it stays on the floor until picked up.
+    static int OnFloor(AnimalHouse house) => house.objects.Values.Count(o => !o.CanBeSetDown);
+
+    static readonly string[] AnimalCols = { "Pet", "Fed", "Item" };
+
+    int DrawAnimals(SpriteBatch b, int y)
+    {
+        if (Game1.currentLocation is not AnimalHouse { animals.Length: > 0 } house) return y;
+        var here = L.Here;
+        var header = here.Row(y);
+        Text(b, $"Animals {house.animals.Length}/{house.animalLimit.Value}", new Vector2(header.X, y), Faint);
+        for (int i = 0; i < AnimalCols.Length; i++) TextIn(b, AnimalCols[i], HereLayout.Col(header, 3, i), 0, Faint);
+        y += HereLayout.HeaderH;
+        foreach (var animal in house.animals.Values)
+        {
+            var row = here.Row(y);
+            var (pet, fed, produce) = (HereLayout.Col(row, 3, 0), HereLayout.Col(row, 3, 1), HereLayout.Col(row, 3, 2));
+            if (animal.GetAnimalData() is { ShopTexture: not null } data)
+            {
+                float scale = Math.Min(32f / data.ShopSourceRect.Width, 32f / data.ShopSourceRect.Height);
+                Icon(b, Game1.content.Load<Texture2D>(data.ShopTexture), data.ShopSourceRect,
+                    row.X + (32 - (int)(data.ShopSourceRect.Width * scale)) / 2, row.Y + (32 - (int)(data.ShopSourceRect.Height * scale)) / 2 + 2, scale);
+            }
+            Text(b, Fit(animal.displayName, HereLayout.NameW(row, 3, HereLayout.HeartsW)), new Vector2(row.X + HereLayout.IconW, row.Y + 4));
+            Hearts(b, Math.Min(animal.friendshipTowardFarmer.Value / 200, 5), pet.X - HereLayout.HeartsW, row.Y + 12, 5);
+            Icon(b, Game1.mouseCursors, animal.wasPet.Value || animal.wasAutoPet.Value ? CheckOn : CheckOff, pet.Center.X - 9, row.Y + 9, 2);
+            Icon(b, Game1.mouseCursors, animal.fullness.Value >= 200 ? CheckOn : CheckOff, fed.Center.X - 9, row.Y + 9, 2);
+            if (ToolReady(animal)) Item(b, Cached("(O)" + animal.currentProduce.Value), produce.Center.X - 16, row.Y + 2, 32);
+            y += HereLayout.RowH;
+        }
+        var footer = here.Row(y);
+        int floor = OnFloor(house);
+        if (floor > 0) Text(b, $"{floor} on the floor to pick up", new Vector2(footer.X, y + 4), Faint);
+        var farm = Game1.getFarm();
+        string hayText = $"{farm.piecesOfHay.Value}/{farm.GetHayCapacity()}";
+        float hayX = footer.Right - Game1.smallFont.MeasureString(hayText).X;
+        Item(b, Cached("(O)178"), (int)hayX - 32, y + 2, 28);
+        Text(b, hayText, new Vector2(hayX, y + 4), farm.piecesOfHay.Value > 0 ? Ink : Color.DarkRed);
+        return y + HereLayout.RowH + HereLayout.SectionGap;
     }
 
     (GameLocation where, string area, int time, uint day, int caught) fishKey;
