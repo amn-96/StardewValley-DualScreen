@@ -240,7 +240,8 @@ public sealed class PeopleLayout
         MapTab = Cell(tabs, 2, 0, 168, 52, 6);
         GiftsTab = Cell(tabs, 2, 1, 168, 52, 6);
         var below = new Rectangle(Detail.X + 12, MapTab.Bottom + 10, Detail.Width - 24, Detail.Bottom - MapTab.Bottom - 22);
-        Villager = TakeBottom(ref below, 76);
+        // Portrait beside the name plus up to two lines of location.
+        Villager = TakeBottom(ref below, 88);
         Map = below;
     }
 

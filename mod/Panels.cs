@@ -1071,7 +1071,7 @@ public partial class Panels
         Portrait(b, personPick, villager.X, villager.Y);
         Text(b, personPick.displayName, new Vector2(villager.X + 86, villager.Y + 2));
         if (personPick.isBirthday()) Icon(b, Game1.mouseCursors, Gift, villager.X + 92 + (int)Game1.smallFont.MeasureString(personPick.displayName).X, villager.Y + 2, 2);
-        float y = villager.Y + 30;
+        float y = villager.Y + 28;
         Wrapped(b, PlaceName(personPick.currentLocation), villager.X + 86, ref y, villager.Width - 86, personPick.currentLocation == Game1.currentLocation ? Color.DarkGreen : Faint, 2);
     }
 
