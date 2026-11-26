@@ -3,15 +3,23 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [0.6.0] - 2026-11-26
+
+Compatible with RP Duo with dynamic bottom screen layout; OLED burn-in protections and dark mode;
+context-aware "Here" tab and various fixes.
+
+> [!IMPORTANT]
+> The new layout has only been tested on the Retroid Pocket Duo. If anything looks wrong on the
+> AYN Thor or another device, please open an issue with screenshots of both screens.
 
 ### Headline
 - Renamed to **SVDualScreen** (`amn96.SVDualScreen`, author amn96), a fork of Hung's Thor Dual Screen.
   Install to `Mods/SVDualScreen` and remove `Mods/ThorDualScreen`.
 - Retroid Pocket Duo support. The layout is no longer hard-coded: it is sized relative to the
   viewport's aspect ratio. Thor 620×540; Duo 640×480 (2×).
-- OLED burn-in protection (pixel orbit, idle dimming) and a new dark mode (Auto / Light / Dark)
-  from the Tabs page.
+- OLED burn-in protection, always on: the picture shifts one pixel every 2 minutes, dims after
+  2 idle minutes and goes dark after 10 (the touch that wakes it is ignored).
+- Dark mode: Auto (follows Android's dark theme) / Light / Dark, from the top of the Tabs page.
 
 ### Feature Additions
 - **Here** tab: fish biting now, villagers present, animal roster (hay, floor produce), crop and
@@ -24,7 +32,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Gifts heads: tap to select, tap again to open on People.
 - Bundle ingredients: tapping one shows where and when to get it. The reward now sits beside Back.
 - **Today** player card, with a Skills overlay (profession popups included) when you tap it.
-- Tab strip: hold to scrub across tabs. Tab picker is now a list.
+- Tab picker: hold the tab strip, slide down the list of tabs, lift to open one.
 - Compact birthday rows. "Coming up" shows as many events as fit.
 
 ### Changes and Fixes to Existing Work
@@ -32,6 +40,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 #### Changed
 - Today drops the crops card. Luck and Tomorrow share one stat row.
 - Fish and animal info moved from Items to Here.
+- Cards have a thinner wood frame (the frame's inner bevel no longer eats into the text).
+- Here's crop and fruit-tree tables head their count column "All".
 
 #### Fixed
 - Cutscene SKIP sign drawn at the game's 4× scale instead of 8×.
@@ -42,5 +52,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Skills house cell fits "Level N".
 - "Coming up" includes multi-day festivals such as the Night Market.
 - People villager strip fits a two-line location.
+- Today: "Coming up" rows no longer overlap the label or each other; birthday rows fit their card.
+- Bag: "Stack to chests" second line clears the card border on the Duo.
+- Tapping a half-hidden tab scrolls it fully into view.
 
-[Unreleased]: https://github.com/amn-96/stardew-thor-dual-screen/compare/v0.5.2...HEAD
+[0.6.0]: https://github.com/amn-96/stardew-thor-dual-screen/compare/v0.5.2...v0.6.0
