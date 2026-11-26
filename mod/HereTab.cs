@@ -62,7 +62,7 @@ public partial class Panels
         var goals = SlayerGoalsHere();
         foreach (var (id, goal) in goals) { h.Add(Killed(goal)); h.Add(AdventureGuild.HasCollectedReward(Game1.player, id)); }
         hereContentKey = h.ToHashCode();
-        hereHasContent = house?.animals.Length > 0 || crops.Crops.Count + crops.Trees.Count > 0 || goals.Count > 0 || fishHere.Count > 0;
+        hereHasContent = house?.animals.Length > 0 || ShopDoors(Game1.currentLocation).Count > 0 || crops.Crops.Count + crops.Trees.Count > 0 || goals.Count > 0 || fishHere.Count > 0;
     }
 
     void AddHereKey(ref HashCode h)
@@ -83,6 +83,7 @@ public partial class Panels
             int top = here.View.Y - gridScroll, y = top;
             y = DrawAnimals(b, y);
             y = DrawCrops(b, y);
+            y = DrawShops(b, y);
             y = DrawFish(b, y);
             y = DrawSlayer(b, y);
             if (y == top) y = DrawVillagers(b, y);
@@ -247,10 +248,13 @@ public partial class Panels
             if (fishHere[i].isNew) Icon(b, Game1.mouseCursors, FishIcon, cell.Right - 14, cell.Y - 2, 0.875f);
         }
         y += (fishHere.Count + here.FishCols - 1) / here.FishCols * (HereLayout.FishCell + HereLayout.FishGap) + 4;
-        Icon(b, Game1.mouseCursors, FishIcon, here.View.X, y + 4, 1);
-        Text(b, "Not caught", new Vector2(here.View.X + 20, y), Faint);
-        b.Draw(Game1.mouseCursors, new Rectangle(here.View.X + 128, y + 4, 18, 18), new Rectangle(194, 388, 16, 16), Color.LimeGreen);
-        Text(b, "Bundle", new Vector2(here.View.X + 152, y), Faint);
+        int x = here.View.X;
+        Icon(b, Game1.mouseCursors, FishIcon, x, y + 4, 1);
+        x += 20;
+        Text(b, "Not caught", new Vector2(x, y), Faint);
+        x += (int)Game1.smallFont.MeasureString("Not caught").X + 24;
+        b.Draw(Game1.mouseCursors, new Rectangle(x, y + 4, 18, 18), new Rectangle(194, 388, 16, 16), Color.LimeGreen);
+        Text(b, "Bundle", new Vector2(x + 24, y), Faint);
         return y + HereLayout.RowH + HereLayout.SectionGap;
     }
 
@@ -272,5 +276,56 @@ public partial class Panels
             Text(b, Fit(villagers[i].displayName, cell.Width - 44), new Vector2(cell.X + 40, cell.Y + 4));
         }
         return y + (villagers.Count + 2) / 3 * HereLayout.RowH;
+    }
+
+    // Shop doors are map tile actions "LockedDoorWarp x y Location open close [npc minFriendship]"; homes set a friendship.
+    readonly record struct ShopDoor(string Location, string Name, int Open, int Close);
+    static readonly Dictionary<GameLocation, List<ShopDoor>> shopDoors = new();
+
+    static List<ShopDoor> ShopDoors(GameLocation where)
+    {
+        if (shopDoors.TryGetValue(where, out var doors)) return doors;
+        var layer = where.map.GetLayer("Buildings");
+        var found = new Dictionary<string, ShopDoor>();
+        for (int x = 0; x < layer.LayerWidth; x++)
+            for (int y = 0; y < layer.LayerHeight; y++)
+            {
+                var args = ArgUtility.SplitBySpace(where.doesTileHaveProperty(x, y, "Action", "Buildings"));
+                if (args.Length < 6 || args[0] != "LockedDoorWarp" || (args.Length > 7 && int.Parse(args[7]) > 0)) continue;
+                found.TryAdd(args[3], new ShopDoor(args[3], Game1.getLocationFromName(args[3])?.DisplayName ?? args[3], int.Parse(args[4]), int.Parse(args[5])));
+            }
+        return shopDoors[where] = found.Values.OrderBy(d => d.Name).ToList();
+    }
+
+    /// <summary>Whether the door lets you in right now, by the same rules as GameLocation.lockedDoorWarp.</summary>
+    static (string text, Color color) DoorStatus(GameLocation where, ShopDoor door)
+    {
+        if (GameLocation.AreStoresClosedForFestival() && where.InValleyContext()) return ("Closed for the festival", Color.DarkRed);
+        if (door.Location == "SeedShop" && Game1.shortDayNameFromDayOfSeason(Game1.dayOfMonth) == "Wed" && !Utility.HasAnyPlayerSeenEvent("191393") && !Game1.player.HasTownKey)
+            return ("Closed Wednesdays", Color.DarkRed);
+        if (Game1.player.HasTownKey) return ("Open (town key)", Color.DarkGreen);
+        int open = door.Location == "FishShop" && Game1.player.mailReceived.Contains("willyHours") ? 800 : door.Open;
+        if (Game1.timeOfDay < open) return ($"Opens {Game1.getTimeOfDayString(open)}", Faint);
+        if (Game1.timeOfDay >= door.Close) return ("Closed for today", Faint);
+        return ($"Open until {Game1.getTimeOfDayString(door.Close)}", Color.DarkGreen);
+    }
+
+    int DrawShops(SpriteBatch b, int y)
+    {
+        var where = Game1.currentLocation;
+        var doors = ShopDoors(where);
+        if (doors.Count == 0) return y;
+        var here = L.Here;
+        Text(b, "Shops", new Vector2(here.View.X, y), Faint);
+        y += HereLayout.HeaderH;
+        foreach (var door in doors)
+        {
+            var (status, color) = DoorStatus(where, door);
+            int statusW = (int)Game1.smallFont.MeasureString(status).X;
+            Text(b, Fit(door.Name, here.View.Width - statusW - 16), new Vector2(here.View.X, y + 4));
+            Text(b, status, new Vector2(here.View.Right - statusW, y + 4), color);
+            y += HereLayout.RowH;
+        }
+        return y + HereLayout.SectionGap;
     }
 }

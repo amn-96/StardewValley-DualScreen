@@ -128,3 +128,16 @@ A goal is shown when any `Targets` name matches the `Name` of a `StardewValley.M
 ## Not in data (game code only)
 
 Fishing treasure, geode contents (partly in `Data/Objects` `GeodeDrops`), the Traveling Cart's stock and Krobus's daily items are rolled in code. `ItemSources` shows no source for these.
+
+## Shop doors (map tile actions)
+
+Town-style shop doors are `Action` properties on the location map's `Buildings` layer: `LockedDoorWarp <x> <y> <location> <openTime> <closeTime> [npcName] [minFriendship]`. Doors with a friendship requirement are villager homes. Read with `location.doesTileHaveProperty(x, y, "Action", "Buildings")`.
+
+The opening rules live in code, in `GameLocation.lockedDoorWarp` (decompiled, 1.6):
+- Festival day in the valley (`GameLocation.AreStoresClosedForFestival()` and `InValleyContext()`): every door is locked.
+- `SeedShop` is closed on Wednesdays until event `191393` (Community Center restored) has been seen, unless you have the town key.
+- `FishShop` opens at 8:00 instead once the `willyHours` mail has been received.
+- `Game1.player.HasTownKey` overrides the hours.
+- Otherwise a door is open while `openTime <= timeOfDay < closeTime`.
+
+These are door hours. A shopkeeper can still be away from the counter while the door is open.
