@@ -13,6 +13,7 @@ public sealed class Layouts
     public readonly Rectangle Canvas, Page, Takeover;
     public readonly HeaderLayout Header;
     public readonly TodayLayout Today;
+    public readonly SkillsLayout Skills;
     public readonly GiftsLayout Gifts;
     public readonly HereLayout Here;
     public readonly PeopleLayout People;
@@ -36,6 +37,7 @@ public sealed class Layouts
         Takeover = Layout.Takeover(w, h);
         Header = new(w);
         Today = new(w, h);
+        Skills = new(w, h);
         Gifts = new(w, h);
         Here = new(w, h);
         People = new(w, h);
@@ -116,6 +118,53 @@ public sealed class TodayLayout
         var portrait = Portrait(i);
         return new(portrait.Right + 6, portrait.Y, 28, 28);
     }
+}
+
+/// <summary>The Skills overlay over Today: the game's skills page at 2x, with the portrait frame at its native 1x.</summary>
+public sealed class SkillsLayout
+{
+    public const int RowW = 376, LabelW = 108, IconX = 112, IconSize = 20, BarsX = 138, BarStep = 18, BlockGap = 12, SegH = 18,
+        PortraitW = 128, PortraitH = 192, LeftW = 148, CounterW = 74, CCW = 102, CCH = 96;
+    public readonly Rectangle Card, Close, Portrait, Name, Title, Divider, CC, Mastery;
+    readonly Point rowOrigin, counterOrigin, houseOrigin;
+    readonly int rowH, houseW;
+
+    public SkillsLayout(int w, int h)
+    {
+        Card = Page(w, h);
+        rowH = Card.Height >= RoomyPageH ? 44 : 40;
+        Card.Height -= Pad;
+        Close = new(Card.Right - 48, Card.Y + 4, 44, 44);
+        var inner = Card;
+        inner.Inflate(-TextInset, -TextInset);
+        var left = TakeLeft(ref inner, LeftW, 12);
+        Portrait = new(left.X + (LeftW - PortraitW) / 2, left.Y, PortraitW, PortraitH);
+        Name = new(left.X, Portrait.Bottom + 2, LeftW, 30);
+        Title = new(left.X, Name.Bottom, LeftW, 30);
+        counterOrigin = new(left.X, Title.Bottom + 4);
+        rowOrigin = inner.Location;
+        Divider = new(inner.X, Row(4).Bottom + 6, inner.Width, 4);
+        CC = new(inner.X, Divider.Bottom + 8, CCW, CCH);
+        var right = new Rectangle(CC.Right + 12, CC.Y, inner.Right - CC.Right - 12, CCH);
+        Mastery = TakeTop(ref right, 28, 12);
+        houseOrigin = right.Location;
+        houseW = right.Width / 3;
+    }
+
+    public Rectangle Row(int i) => new(rowOrigin.X, rowOrigin.Y + i * rowH, RowW, rowH);
+
+    /// <summary>Walnut count, Qi gem count: whichever are non-zero, packed from the left.</summary>
+    public Rectangle Counter(int i) => Cell(counterOrigin, 2, i, CounterW, 32);
+
+    /// <summary>House level, Skull Cavern depth, stardrops.</summary>
+    public Rectangle CounterCell(int i) => Cell(houseOrigin, 3, i, houseW, 32);
+
+    /// <summary>Level block i (0-9) of a skill row; every fifth is wider.</summary>
+    public static Rectangle Segment(Rectangle row, int i) =>
+        new(row.X + BarsX + i * BarStep + (i >= 5 ? BlockGap : 0), row.Y + (row.Height - SegH) / 2, i % 5 == 4 ? 28 : 16, SegH);
+
+    /// <summary>Where the level number sits, right of the last block; digits grow leftwards from its right edge.</summary>
+    public static Rectangle Level(Rectangle row) => new(row.Right - 30, row.Y + (row.Height - SegH) / 2, 30, SegH);
 }
 
 public sealed class GiftsLayout

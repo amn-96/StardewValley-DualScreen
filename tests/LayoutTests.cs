@@ -19,6 +19,7 @@ public class LayoutTests
     static Screen[] Screens(Layouts l)
     {
         var today = l.Today;
+        var skills = l.Skills;
         var people = l.People;
         var craft = l.Craft;
         var tabs = l.TabSettings;
@@ -40,6 +41,10 @@ public class LayoutTests
                 new[] { today.Stat(0), today.Stat(1), today.Stat(2), today.Coming, today.Birthdays },
                 new[] { (today.Birthdays, Range(4, today.Portrait).Concat(Range(4, today.Mark)).ToArray()) },
                 new[] { today.Stat(1) }, UnderHeader: true),
+            new Screen("Skills", new[] { skills.Card },
+                new[] { (skills.Card, new[] { skills.Portrait, skills.Name, skills.Title, skills.Divider, skills.CC, skills.Mastery, skills.Close }
+                    .Concat(Range(2, skills.Counter)).Concat(Range(5, skills.Row)).Concat(Range(3, skills.CounterCell)).ToArray()) },
+                new[] { skills.Close }, UnderHeader: true),
             new Screen("Gifts", new[] { l.Gifts.Held, l.Gifts.Nearest },
                 new[] { (l.Gifts.Held, Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)).Concat(Range(12, i => GiftsLayout.Head(new Point(l.Gifts.Content.X, l.Gifts.Content.Y + 34 + GiftsLayout.HeadsHeight(12) + 8), i))).ToArray()) },
                 Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)), UnderHeader: true),
@@ -208,6 +213,19 @@ public class LayoutTests
         var screen = Find(w, h, name);
         if (!screen.UnderHeader) return;
         foreach (var rect in screen.Blocks) Assert.True(rect.Y >= Layout.TabH, $"{name} at {w}x{h}: {rect} overlaps the tab strip");
+    }
+
+    [Theory, InlineData(620, 540), InlineData(640, 480)]
+    public void Skills_segments_stay_inside_their_row(int w, int h)
+    {
+        var skills = new Layouts(w, h, TabCount, 4).Skills;
+        for (int i = 0; i < 5; i++)
+        {
+            var row = skills.Row(i);
+            foreach (var part in Range(10, s => SkillsLayout.Segment(row, s)).Append(SkillsLayout.Level(row)))
+                Assert.True(row.Contains(part), $"{w}x{h}: {part} outside {row}");
+            Assert.False(SkillsLayout.Segment(row, 9).Intersects(SkillsLayout.Level(row)));
+        }
     }
 
     // Today's Shop rects, as they were with the content shifted up by 58 - 6 for a menu takeover.
