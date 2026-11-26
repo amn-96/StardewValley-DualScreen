@@ -484,7 +484,7 @@ public partial class Panels
             var row = HeaderLayout.PickRow(picker, visible.Count, i);
             if (i == ScrubTab) b.Draw(Game1.staminaRect, row, Pal.GlowTab * 0.6f);
             TabIcon(b, visible[i], row.X + 4, row.Center.Y - 16);
-            Text(b, Label(visible[i].ToString()), new Vector2(row.X + 44, row.Center.Y - 13), i == ScrubTab ? Pal.Ink : Pal.Faint);
+            Text(b, Label(visible[i].ToString()), new Vector2(row.X + 52, row.Center.Y - 13), i == ScrubTab ? Pal.Ink : Pal.Faint);
         }
     }
 

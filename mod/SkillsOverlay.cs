@@ -101,6 +101,8 @@ public partial class Panels
         DrawMastery(b, sk.Mastery);
 
         var house = sk.CounterCell(0);
+        // The game's house sprite is dark purple and vanishes on a dark card, so it gets a light chip there.
+        if (Pal.IsDark) b.Draw(Game1.staminaRect, new Rectangle(house.X - 2, house.Y + 4, 24, 24), Pal.Faint);
         Icon(b, Game1.mouseCursors, HouseIcon, house.X, house.Y + 6, 2);
         Text(b, Game1.content.LoadString("Strings\\UI:Inventory_PortraitHover_Level", player.houseUpgradeLevel.Value + 1), new Vector2(house.X + 26, house.Y + 4));
 
