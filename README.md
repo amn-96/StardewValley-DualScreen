@@ -1,4 +1,6 @@
-# Dual Screen for Stardew Valley (Thor + Retroid Pocket Duo)
+# SVDualScreen
+
+Stardew Valley dual-screen companion for the AYN Thor and Retroid Pocket Duo.
 
 A free SMAPI mod that turns a dual-screen Android handheld's second screen into a touch companion
 for Stardew Valley running in [Cinderbox](https://github.com/Ekyso/Cinderbox).
@@ -117,9 +119,9 @@ Every menu goes through the game's own code, so prices, rules and sounds are exa
 
 ## Install
 
-1. Download `ThorDualScreen` from the [releases page](../../releases), or build it (below).
-2. Copy the folder to `/sdcard/StardewValley/desktop/Mods/ThorDualScreen/`. The folder keeps the
-   upstream name, so this fork replaces the original rather than running beside it.
+1. Download `SVDualScreen` from the [releases page](../../releases), or build it (below).
+2. Copy the folder to `/sdcard/StardewValley/desktop/Mods/SVDualScreen/`. If you had the original
+   (`Mods/ThorDualScreen`), delete it: both draw on the bottom screen.
 3. Start the game from Cinderbox. The bottom screen lights up on the title screen.
 
 > [!WARNING]
@@ -145,7 +147,7 @@ aren't in this repo; pull them from your own device:
 
 ```sh
 cd mod && dotnet build -c Release
-adb push mod/bin/Release/net10.0/DualScreen.dll mod/manifest.json /sdcard/StardewValley/desktop/Mods/ThorDualScreen/
+adb push mod/bin/Release/net10.0/DualScreen.dll mod/manifest.json /sdcard/StardewValley/desktop/Mods/SVDualScreen/
 ```
 
 ## Credits

@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Headline
+- Renamed to **SVDualScreen** (`amn96.SVDualScreen`, author amn96), a fork of Hung's Thor Dual Screen.
+  Install to `Mods/SVDualScreen` and remove `Mods/ThorDualScreen`.
 - Retroid Pocket Duo support. The layout is no longer hard-coded: it is sized relative to the
   viewport's aspect ratio. Thor 620×540; Duo 640×480 (2×).
 - OLED burn-in protection (pixel orbit, idle dimming) and a new dark mode (Auto / Light / Dark)

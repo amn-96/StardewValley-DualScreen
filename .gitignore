@@ -7,4 +7,4 @@ obj/
 BRIEF.md
 
 # Local build artifact.
-ThorDualScreen.zip
+*.zip

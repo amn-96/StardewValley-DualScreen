@@ -1,9 +1,9 @@
 {
-  "Name": "Thor Dual Screen",
-  "Author": "Hung",
+  "Name": "SVDualScreen",
+  "Author": "amn96",
   "Version": "0.5.2",
-  "Description": "Touch companion for the AYN Thor's bottom screen: day info, gifts, bag, crafting, tile aiming and touch versions of chests, shops, the shipping bin and the title screen.",
-  "UniqueID": "Hung.ThorDualScreen",
+  "Description": "Touch companion for a dual-screen handheld's bottom screen (AYN Thor, Retroid Pocket Duo): day info, items, location context, bag, crafting, tile aiming and touch versions of chests, shops, the shipping bin and the title screen. Fork of Hung's Thor Dual Screen.",
+  "UniqueID": "amn96.SVDualScreen",
   "EntryDll": "DualScreen.dll",
   "MinimumApiVersion": "4.0.0"
 }
