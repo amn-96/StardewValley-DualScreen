@@ -148,7 +148,7 @@ public sealed class SkillsLayout
         var right = new Rectangle(CC.Right + 12, CC.Y, inner.Right - CC.Right - 12, CCH);
         Mastery = TakeTop(ref right, 28, 12);
         houseOrigin = right.Location;
-        houseW = right.Width / 3;
+        houseW = right.Width / 4;
     }
 
     public Rectangle Row(int i) => new(rowOrigin.X, rowOrigin.Y + i * rowH, RowW, rowH);
@@ -156,8 +156,10 @@ public sealed class SkillsLayout
     /// <summary>Walnut count, Qi gem count: whichever are non-zero, packed from the left.</summary>
     public Rectangle Counter(int i) => Cell(counterOrigin, 2, i, CounterW, 32);
 
-    /// <summary>House level, Skull Cavern depth, stardrops.</summary>
-    public Rectangle CounterCell(int i) => Cell(houseOrigin, 3, i, houseW, 32);
+    /// <summary>House level (half the strip: "Level N" is the widest), then Skull Cavern depth and stardrops (a quarter each).</summary>
+    public Rectangle CounterCell(int i) => i == 0
+        ? new(houseOrigin.X, houseOrigin.Y, houseW * 2, 32)
+        : new(houseOrigin.X + houseW * (i + 1), houseOrigin.Y, houseW, 32);
 
     /// <summary>Level block i (0-9) of a skill row; every fifth is wider.</summary>
     public static Rectangle Segment(Rectangle row, int i) =>

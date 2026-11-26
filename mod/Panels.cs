@@ -110,7 +110,7 @@ public partial class Panels
     public int StateKey()
     {
         var h = new HashCode();
-        h.Add(Showing); h.Add(aimTile); h.Add(CanSkipEvent); h.Add(Game1.timeOfDay >= 1800); h.Add(tabScroll); h.Add(gridScroll); h.Add(sellAmount); h.Add(sellPick); h.Add(storeIndex);
+        h.Add(Showing); h.Add(aimTile); h.Add(CanSkipEvent); h.Add(Game1.timeOfDay >= 1800); h.Add(tabScroll); h.Add(scrubbing); h.Add(scrubX); h.Add(gridScroll); h.Add(sellAmount); h.Add(sellPick); h.Add(storeIndex);
         h.Add(storePage); h.Add(infoItem); h.Add(skillsOpen); h.Add(infoSize); h.Add(numpadMax); h.Add(numpadText); h.Add(statusUntil > Game1.ticks); h.Add(Game1.player?.Money ?? 0);
         if (!Context.IsWorldReady) return h.ToHashCode();
         var items = Game1.player.Items;
@@ -207,6 +207,11 @@ public partial class Panels
     // Header strip scroll, in pixels; swiping the header moves it.
     int tabScroll, scrollStartX, scrollStartValue;
     bool scrollingTabs, headerTouch;
+    // Hold the strip still, then slide: the finger's x maps across every tab, and lifting opens the one under it.
+    const int ScrubHoldTicks = 15;
+    int headerDownTick, scrubX = -1;
+    bool scrubbing;
+    int ScrubTab => HeaderLayout.TabAt(scrubX, tabScroll);
 
     int MaxTabScroll => L.Header.MaxScroll(Visible.Count);
 
@@ -220,8 +225,16 @@ public partial class Panels
         switch (action)
         {
             case Android.Views.MotionEventActions.Down when HeaderShown && y < TabH:
-                scrollStartX = x; scrollStartValue = tabScroll;
-                headerTouch = true; scrollingTabs = false; dragFrom = -1; dragging = false;
+                scrollStartX = scrubX = x; scrollStartValue = tabScroll; headerDownTick = Game1.ticks;
+                headerTouch = true; scrollingTabs = scrubbing = false; dragFrom = -1; dragging = false;
+                break;
+            case Android.Views.MotionEventActions.Move when scrubbing:
+                scrubX = Math.Clamp(x, 0, L.Header.Bar.Width - 1);
+                tabScroll = MaxTabScroll * scrubX / (L.Header.Bar.Width - 1);
+                break;
+            case Android.Views.MotionEventActions.Up when scrubbing:
+                if (ScrubTab >= 0 && ScrubTab < Visible.Count && MenuLayout == null) Open(Visible[ScrubTab]);
+                scrubbing = headerTouch = scrollingTabs = false;
                 break;
             case Android.Views.MotionEventActions.Move when headerTouch:
                 scrollingTabs |= Math.Abs(x - scrollStartX) > 12;
@@ -433,7 +446,7 @@ public partial class Panels
         var visible = Visible;
         for (int i = 0; i < visible.Count; i++)
         {
-            bool on = visible[i] == shown;
+            bool on = scrubbing ? i == ScrubTab : visible[i] == shown;
             var tabRect = L.Header.Tab(i);
             int x = tabRect.X - tabScroll, y = on ? 6 : 2;
             var tint = on ? Color.White : visible[i] == Tab.Here && hereHasContent ? Color.Lerp(IdleTab, GlowTab, 0.5f * Pulse) : IdleTab;
@@ -2490,6 +2503,7 @@ public partial class Panels
             wasUsingTool = using_;
             if (Game1.ticks % 30 == 0) RefreshHereContent();
         }
+        if (headerTouch && !scrollingTabs && !scrubbing && Game1.ticks - headerDownTick >= ScrubHoldTicks) scrubbing = true;
         if (pressDown && Game1.ticks - pressTick >= LongPressTicks)
         {
             pressDown = false;
