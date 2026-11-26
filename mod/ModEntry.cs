@@ -77,12 +77,15 @@ public class ModEntry : Mod
                 ui = new Android.OS.Handler(Android.OS.Looper.MainLooper!);
                 pushFrame = new Java.Lang.Runnable(PushFrame);
                 exitCheck = new Java.Lang.Runnable(CheckExit);
+                applyCare = new Java.Lang.Runnable(ApplyCare);
                 window = new Presentation(activity, displays[0]);
                 // Never take key focus: the pad must keep driving the game.
                 window.Window.AddFlags(WindowManagerFlags.NotFocusable);
                 view = new ImageView(activity);
                 view.SetScaleType(ImageView.ScaleType.FitXy);
                 view.SetBackgroundColor(Android.Graphics.Color.Black);
+                // Black behind the view too: the orbit uncovers the window's edge and dimming fades to it.
+                window.Window.SetBackgroundDrawable(new ColorDrawable(Android.Graphics.Color.Black));
                 view.Touch += (_, e) =>
                 {
                     // Consumed here, so the game never sees it and keeps its controller prompts.
@@ -175,9 +178,13 @@ public class ModEntry : Mod
         if (Game1.quit) { CloseWindow(); return; }
         if (diagnostics) TrackFrame();
         panels.Tick();
+        bool dark = careAlpha == 0;
+        CareForPanel(!touches.IsEmpty);
 
         while (touches.TryDequeue(out var t))
         {
+            // The touch that wakes a dark screen only wakes it: nothing was visible to aim at.
+            if (dark) continue;
             panels.Touch(t.action, t.x, t.y);
             // Two renders: readback lags one frame behind the draw.
             pendingRedraws = 2;
@@ -200,6 +207,40 @@ public class ModEntry : Mod
         }
         int interval = panels.AnimationInterval;
         if (interval > 0 ? e.IsMultipleOf((uint)interval) : e.IsMultipleOf(600)) Render();
+    }
+
+    // OLED care: the picture walks a 3x3 orbit one canvas pixel at a time, a step every 2 minutes; the screen
+    // dims after 2 idle minutes and goes dark after 10. Idle = no touch and no change of panel.
+    static readonly (int X, int Y)[] Orbit = { (0, 0), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1) };
+    const int OrbitStepTicks = 60 * 120, DimTicks = 60 * 120, DarkTicks = 60 * 600;
+    const float DimAlpha = 0.4f;
+    int idleSince;
+    string lastShowing;
+    volatile float careAlpha = 1;
+    volatile int careOrbit;
+    Java.Lang.Runnable applyCare;
+
+    void CareForPanel(bool touched)
+    {
+        string showing = panels.ShowingName;
+        if (touched || showing != lastShowing) { idleSince = Game1.ticks; lastShowing = showing; }
+        int idle = Game1.ticks - idleSince;
+        float alpha = idle >= DarkTicks ? 0 : idle >= DimTicks ? DimAlpha : 1;
+        int orbit = Game1.ticks / OrbitStepTicks % Orbit.Length;
+        if (alpha == careAlpha && orbit == careOrbit) return;
+        careAlpha = alpha;
+        careOrbit = orbit;
+        ui.Post(applyCare);
+    }
+
+    /// <summary>UI thread. Touch coordinates stay right: Android maps them into the moved view.</summary>
+    void ApplyCare()
+    {
+        var v = view;
+        if (v == null) return;
+        v.Alpha = careAlpha;
+        v.TranslationX = Orbit[careOrbit].X * v.Width / W;
+        v.TranslationY = Orbit[careOrbit].Y * v.Height / H;
     }
 
     void Render()
