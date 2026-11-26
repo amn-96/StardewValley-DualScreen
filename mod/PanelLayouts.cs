@@ -350,7 +350,7 @@ public sealed class BagLayout
         bool roomy = area.Height >= RoomyPageH;
         slotH = roomy ? 60 : 52;
         Slots = TakeTop(ref area, 24 + 3 * slotH, Pad);
-        Stack = TakeTop(ref area, roomy ? 76 : 64, Pad);
+        Stack = TakeTop(ref area, roomy ? 76 : 72, Pad);
         Held = area;
         DescLines = roomy ? 3 : 2;
         int x = Grids.Origin(Slots, 8).X;
