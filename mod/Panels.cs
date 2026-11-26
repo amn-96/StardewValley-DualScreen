@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.BellsAndWhistles;
+using StardewValley.GameData.Objects;
 using StardewValley.Locations;
 using StardewValley.Menus;
 using StardewValley.TerrainFeatures;
@@ -37,6 +38,9 @@ public class Panels
         HeartFull = new(211, 428, 7, 6), HeartEmpty = new(218, 428, 7, 6), Gift = new(229, 410, 14, 14),
         CheckOff = new(227, 425, 9, 9), CheckOn = new(236, 425, 9, 9),
         Calendar = new(48, 384, 16, 16), Backpack = new(4, 371, 8, 10);
+    // The Collections page's side-tab icons.
+    static readonly Rectangle ShippedIcon = new(640, 80, 16, 16), FishIcon = new(640, 64, 16, 16), ArtifactIcon = new(656, 64, 16, 16),
+        MineralIcon = new(672, 64, 16, 16), CookingIcon = new(688, 64, 16, 16);
 
     static readonly Color Ink = new(86, 22, 12);
     static readonly Color Paper = new(255, 214, 147);
@@ -679,6 +683,12 @@ public class Panels
             Wrapped(b, held.DisplayName, left.X + 88, ref ny, left.Width - 100, Ink, 2);
             Icon(b, Game1.mouseCursors, Coin, left.X + 88, left.Y + 64, 2);
             Text(b, held.sellToStorePrice().ToString(), new Vector2(left.X + 110, left.Y + 60));
+            if (CollectionGoal(held) is var (goalIcon, goalText))
+            {
+                int goalX = left.Right - TextInset - 24;
+                Icon(b, Game1.mouseCursors, goalIcon, goalX, left.Y + 58, 1.5f);
+                Text(b, goalText, new Vector2(goalX - 4 - Game1.smallFont.MeasureString(goalText).X, left.Y + 60), Faint);
+            }
 
             HeadsRow(b, "Loves it", HeartFull, lovedBy, L.Gifts.Loves);
             HeadsRow(b, "Likes it", HeartEmpty, likedBy, L.Gifts.Likes);
@@ -772,6 +782,35 @@ public class Panels
                 gridScroll = Math.Clamp(row * PeopleLayout.RowH - L.People.List.Height / 2, 0, MaxGridScroll);
                 return;
             }
+    }
+
+    // Collections-page recipe keys that differ from the dish's internal name.
+    static readonly Dictionary<string, string> RecipeNames = new()
+    {
+        ["Cheese Cauli."] = "Cheese Cauliflower", ["Cheese Cauliflower"] = "Cheese Cauli.", ["Vegetable Medley"] = "Vegetable Stew",
+        ["Cookie"] = "Cookies", ["Eggplant Parmesan"] = "Eggplant Parm.", ["Cranberry Sauce"] = "Cran. Sauce", ["Dish O' The Sea"] = "Dish o' The Sea",
+    };
+
+    /// <summary>The Collections-page goal this item still counts toward, by the page's own rules; null when done or not applicable.
+    /// A held item is at most one kind, so at most one goal.</summary>
+    static (Rectangle icon, string text)? CollectionGoal(SObject held)
+    {
+        if (held.TypeDefinitionId != "(O)") return null;
+        var data = ItemRegistry.GetDataOrErrorItem(held.QualifiedItemId);
+        string id = data.ItemId;
+        var player = Game1.player;
+        var (icon, text, done) = data.ObjectType switch
+        {
+            "Arch" => (ArtifactIcon, "Not donated", LibraryMuseum.HasDonatedArtifact(id)),
+            "Fish" => (FishIcon, "Not caught", data.RawData is ObjectData { ExcludeFromFishingCollection: true } || player.fishCaught.ContainsKey(data.QualifiedItemId)),
+            "Minerals" => (MineralIcon, "Not donated", LibraryMuseum.HasDonatedArtifact(id)),
+            _ when data.Category == -2 => (MineralIcon, "Not donated", LibraryMuseum.HasDonatedArtifact(id)),
+            _ when data.ObjectType == "Cooking" || data.Category == -7 => (CookingIcon, "Not cooked",
+                player.recipesCooked.ContainsKey(id) || !player.cookingRecipes.ContainsKey(RecipeNames.GetValueOrDefault(data.InternalName, data.InternalName))
+                || id is "217" or "772" or "773" or "279" or "873"),
+            _ => (ShippedIcon, "Not shipped", !SObject.isPotentialBasicShipped(id, data.Category, data.ObjectType) || player.basicShipped.ContainsKey(id)),
+        };
+        return done ? null : (icon, text);
     }
 
     static string Taste(int t) => t switch

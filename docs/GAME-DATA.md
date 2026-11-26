@@ -72,6 +72,17 @@ Parsed in `Monster.parseMonsterInfo`.
 - `JunimoNoteMenu`: `specificBundlePage`, `currentPageBundle`, `bundles`, `ingredientList` (`ClickableTextureComponent.item` per required item), `ingredientSlots`, `inventory`, `heldItem`, `backButton`.
 - `Bundle`: `label`, `ingredients[].completed`, `numberOfIngredientSlots`, `complete`, `rewardDescription` (standard item text). `getReward()` turns it into an `Item`; it can be null.
 
+## Collections (`StardewValley.Menus.CollectionsPage`)
+
+The Items tab's "Not shipped / donated / caught / cooked" callout applies the page's own rules, read from the decompiled `CollectionsPage` constructor: the item's `ParsedItemData.ObjectType` picks the collection (`Arch` artifacts, `Fish`, `Minerals` or category -2, `Cooking` or category -7, else shipped). Done-checks:
+
+- shipped: `Farmer.basicShipped` (unqualified id), only if `Object.isPotentialBasicShipped(id, category, objectType)`.
+- fish: `Farmer.fishCaught` (qualified id), skipping `ObjectData.ExcludeFromFishingCollection`.
+- museum: `LibraryMuseum.HasDonatedArtifact(id)`.
+- cooking: `Farmer.recipesCooked` (unqualified id). Only shown when the recipe is known (`Farmer.cookingRecipes`, keyed by recipe name; seven names differ from `InternalName`, see `RecipeNames`), minus the page's skipped ids 217, 772, 773, 279, 873.
+
+Icons are the page's side tabs in `Game1.mouseCursors`: shipped (640,80), fish (640,64), artifacts (656,64), minerals (672,64), cooking (688,64), all 16x16. Only `(O)` items qualify (`Item.TypeDefinitionId`; held furniture is also an `Object`).
+
 ## Not in data (game code only)
 
 Fishing treasure, geode contents (partly in `Data/Objects` `GeodeDrops`), the Traveling Cart's stock and Krobus's daily items are rolled in code. `ItemSources` shows no source for these.
