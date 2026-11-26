@@ -528,8 +528,7 @@ public partial class Panels
     /// with <paramref name="tint"/>; the rim is the frame's own border (a third of a corner cell, which is a third of the source).</summary>
     static void Box(SpriteBatch b, Rectangle src, int x, int y, int w, int h, Color tint, float scale)
     {
-        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, src, x, y, w, h, Pal.IsDark ? Pal.Frame : tint, scale, false);
-        if (!Pal.IsDark) return;
+        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, src, x, y, w, h, Pal.Frame, scale, false);
         int rim = (int)(src.Width / 6f * scale);
         b.Draw(Game1.staminaRect, new Rectangle(x + rim, y + rim, w - 2 * rim, h - 2 * rim), tint);
     }

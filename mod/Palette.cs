@@ -2,13 +2,13 @@ using Microsoft.Xna.Framework;
 
 namespace DualScreen;
 
-/// <summary>Panel UI colours. Card and Off are what drawTextureBox gets as its tint (light) or as the surface fill (dark);
-/// Frame is the wood tint that keeps dark cards' borders recognisable.</summary>
+/// <summary>Panel UI colours. Card, Off, Hot and the tab colours fill a box inside its wood rim, which keeps the frame thin;
+/// Frame tints the wood.</summary>
 public sealed record Palette(bool IsDark, Color Page, Color Card, Color Frame, Color Off, Color Hot, Color Ink, Color Faint,
     Color IdleTab, Color GlowTab, Color Good, Color Bad, Color Special, Color Bar, Color Divider)
 {
-    public static readonly Palette Light = new(false, new(255, 214, 147), Color.White, Color.White, new(200, 160, 120), new(255, 160, 160),
-        new(86, 22, 12), new(150, 90, 60), new(200, 160, 120), new(255, 236, 150), Color.DarkGreen, Color.DarkRed,
+    public static readonly Palette Light = new(false, new(255, 214, 147), new(255, 210, 132), Color.White, new(200, 132, 62), new(255, 132, 83),
+        new(86, 22, 12), new(150, 90, 60), new(200, 132, 62), new(255, 194, 78), Color.DarkGreen, Color.DarkRed,
         new(160, 30, 235), new(214, 147, 86), new(214, 143, 84));
 
     public static readonly Palette Dark = new(true, new(0x16, 0x12, 0x0F), new(0x2A, 0x21, 0x1B), new(110, 98, 88), new(0x10, 0x0D, 0x0A), new(0x4A, 0x2A, 0x26),
