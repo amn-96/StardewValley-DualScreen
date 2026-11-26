@@ -324,7 +324,7 @@ public sealed class ShopLayout
 
 public sealed class BundleLayout
 {
-    public readonly Rectangle Top, Bag, Back;
+    public readonly Rectangle Top, Bag, Back, Reward;
     public readonly Point PickTitle;
     readonly Point roomOrigin, ingredientOrigin;
     readonly int roomCardW;
@@ -338,7 +338,8 @@ public sealed class BundleLayout
         Top = TakeTop(ref area, 202, 4);
         Bag = TakeTop(ref area, 202);
         var backRow = TakeTop(ref area, 62);
-        Back = TakeLeft(ref backRow, 200);
+        Back = TakeLeft(ref backRow, 200, Pad);
+        Reward = backRow;
         ingredientOrigin = new(Top.X + 14, Top.Y + 38);
     }
 

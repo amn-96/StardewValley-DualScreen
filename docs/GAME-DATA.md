@@ -1,0 +1,77 @@
+# Game data reference
+
+A running reference for the Stardew Valley 1.6 data the mod reads. Update it whenever a new structure gets used.
+
+At runtime everything is loaded on the device through the game's own loaders (`DataLoader.X(Game1.content)`), so mods that patch the data are picked up. To look up shapes while developing, decompile the refs with [ilspycmd](https://github.com/icsharpcode/ILSpy) (`dotnet tool install -g ilspycmd`):
+
+```sh
+# a GameData model (typed asset)
+DOTNET_ROLL_FORWARD=Major ilspycmd -t StardewValley.GameData.Locations.LocationData refs/StardewValley.GameData.dll
+# game code that parses a string asset
+DOTNET_ROLL_FORWARD=Major ilspycmd -t StardewValley.GameLocation "refs/Stardew Valley.dll" > /tmp/GameLocation.cs
+```
+
+Item IDs: data files mix qualified (`(O)145`) and unqualified (`145`) IDs. Normalise with `ItemRegistry.QualifyItemId(id)` before comparing. `ItemRegistry.GetDataOrErrorItem(id).DisplayName` gives the display name of any ID.
+
+## Typed assets (`StardewValley.GameData.dll`)
+
+| Loader | Model | Fields used |
+|---|---|---|
+| `DataLoader.Locations` | `Dictionary<string, LocationData>` keyed by location name | `Fish: List<SpawnFishData>`, `Forage: List<SpawnForageData>`, `DisplayName` (tokenised), `ArtifactSpots` |
+| | `SpawnFishData` | `ItemId`, `Season?`, `Condition`, `FishAreaId`, `MinFishingLevel`, `IsBossFish`, `CatchLimit` |
+| | `SpawnForageData` | `ItemId`, `Season?` (null = all seasons), `Chance` |
+| `DataLoader.Crops` | `Dictionary<string, CropData>` keyed by **seed** item ID | `Seasons`, `DaysInPhase` (sum = days to grow), `RegrowDays` (-1 = none), `HarvestItemId`, `IsRaised`, `IsPaddyCrop` |
+| `DataLoader.FarmAnimals` | `Dictionary<string, FarmAnimalData>` | `DisplayName` (tokenised), `House`, `ProduceItemIds` / `DeluxeProduceItemIds: List<FarmAnimalProduce>` (`ItemId`, `MinimumFriendship`, `Condition`), `DeluxeProduceMinimumFriendship` |
+| `DataLoader.Machines` | `Dictionary<string, MachineData>` keyed by machine's qualified ID, e.g. `(BC)12` | `OutputRules[].Triggers[].RequiredItemId` / `RequiredTags`, `OutputRules[].OutputItem[].ItemId`, `MinutesUntilReady`, `DaysUntilReady` |
+
+`SpawnFishData`, `SpawnForageData` and `MachineItemOutput` all extend `GenericSpawnItemData` (`ItemId`, `RandomItemId`, `MinStack`, `Quality`, ...).
+
+Tokenised strings like `[LocalizedText Strings\\...]` go through `TokenParser.ParseText`. For a location name, `Game1.getLocationFromName(name)?.DisplayName` is easier.
+
+Machine outputs can be item queries rather than plain IDs, e.g. `FLAVORED_ITEM Wine DROP_IN_ID`. A plain ID comparison skips those (wine, jelly, juice, pickles).
+
+## String assets (slash-delimited)
+
+### `DataLoader.Fish` → `Dictionary<string, string>`, keyed by unqualified object ID
+
+Parsed in `GameLocation.CheckGenericFishRequirements`.
+
+| Index | Rod fish | Crab-pot fish (`[1] == "trap"`) |
+|---|---|---|
+| 0 | name | name |
+| 1 | difficulty | `trap` |
+| 2 | behaviour (`mixed`, `dart`, ...) | chance |
+| 4 | max size | `ocean` / `freshwater` |
+| 5 | time spans `"600 1900 ..."` (start/end pairs) | |
+| 6 | seasons `"spring summer"` (legacy, still accurate for vanilla) | |
+| 7 | weather `sunny` / `rainy` / `both` | |
+| 9, 10, 11 | max depth, spawn chance, depth multiplier | |
+| 12 | min fishing level | |
+| 13 | tutorial fish (bool) | |
+
+Where a fish can be caught comes from `LocationData.Fish`, not from this file.
+
+### `DataLoader.Monsters` → `Dictionary<string, string>`, keyed by monster name
+
+Parsed in `Monster.parseMonsterInfo`.
+
+| Index | Field |
+|---|---|
+| 0 | health |
+| 1 | damage |
+| 4 | is glider |
+| 6 | drops: `"itemId chance itemId chance ..."` (unqualified IDs) |
+| 7 | resilience |
+| 10 | speed |
+| 12 | mine monster |
+| 13 | experience |
+| 14 | display name |
+
+## Bundles (`StardewValley.Menus`)
+
+- `JunimoNoteMenu`: `specificBundlePage`, `currentPageBundle`, `bundles`, `ingredientList` (`ClickableTextureComponent.item` per required item), `ingredientSlots`, `inventory`, `heldItem`, `backButton`.
+- `Bundle`: `label`, `ingredients[].completed`, `numberOfIngredientSlots`, `complete`, `rewardDescription` (standard item text). `getReward()` turns it into an `Item`; it can be null.
+
+## Not in data (game code only)
+
+Fishing treasure, geode contents (partly in `Data/Objects` `GeodeDrops`), the Traveling Cart's stock and Krobus's daily items are rolled in code. `ItemSources` shows no source for these.

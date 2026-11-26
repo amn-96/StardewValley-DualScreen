@@ -1073,7 +1073,18 @@ public class Panels
                 Count(b, it.Stack, slot.Right, slot.Bottom);
             }
             if (done) Icon(b, Game1.mouseCursors, CheckOn, slot.X + 18, slot.Y + 18, 2);
+            if (i == BundlePick(note)) b.Draw(Game1.mouseCursors, slot, new Rectangle(194, 388, 16, 16), Color.White);
         }
+
+        var back = L.Bundle.Back;
+        Card(b, back.X, back.Y, back.Width, back.Height);
+        Icon(b, Game1.mouseCursors, ArrowLeft, back.X + 18, back.Y + 20, 2.5f);
+        Text(b, "Back", new Vector2(back.X + 70, back.Y + 18));
+        var reward = L.Bundle.Reward;
+        if (CurrentStatus is string st) Text(b, st, new Vector2(reward.X + 6, reward.Y + 18), Color.DarkRed);
+        else if (page.getReward() is Item prize) Text(b, $"Reward: {prize.DisplayName}" + (prize.Stack > 1 ? $" x{prize.Stack}" : ""), new Vector2(reward.X + 6, reward.Y + 18), Faint);
+
+        if (BundlePick(note) >= 0) { DrawBundleItemInfo(b, note.ingredientList[bundlePick].item); return; }
 
         var bagCard = L.Bundle.Bag;
         Card(b, bagCard.X, bagCard.Y, bagCard.Width, bagCard.Height);
@@ -1091,11 +1102,28 @@ public class Panels
                 Count(b, item.Stack, r.Right, r.Bottom);
             }
         }
-        var back = L.Bundle.Back;
-        Card(b, back.X, back.Y, back.Width, back.Height);
-        Icon(b, Game1.mouseCursors, ArrowLeft, back.X + 18, back.Y + 20, 2.5f);
-        Text(b, "Back", new Vector2(back.X + 70, back.Y + 18));
-        if (CurrentStatus is string st) Text(b, st, new Vector2(back.Right + 14, back.Y + 18), Color.DarkRed);
+    }
+
+    int bundlePick = -1;
+    Bundle bundlePickPage;
+
+    /// <summary>The tapped ingredient on this bundle page, or -1; a different page starts unpicked.</summary>
+    int BundlePick(JunimoNoteMenu note) => note.currentPageBundle == bundlePickPage ? bundlePick : -1;
+
+    /// <summary>Takes the bag card's place: name, description, and where/when to get it from the game's data.</summary>
+    void DrawBundleItemInfo(SpriteBatch b, Item item)
+    {
+        var card = L.Bundle.Bag;
+        Card(b, card.X, card.Y, card.Width, card.Height);
+        int x = card.X + Layout.TextInset, width = card.Width - 2 * Layout.TextInset;
+        float y = card.Y + Layout.TextTop;
+        Text(b, item.DisplayName, new Vector2(x, y));
+        y += 30;
+        var sources = ItemSources.For(item);
+        Wrapped(b, item.getDescription(), x, ref y, width, Faint, sources.Count > 0 ? 2 : 5);
+        y += 6;
+        foreach (var line in sources) Wrapped(b, line, x, ref y, width, Color.DarkGreen, 2);
+        RightText(b, "Tap to close", card.Right - Layout.TextInset, card.Bottom - 38, Faint);
     }
 
     void TapBundle(JunimoNoteMenu note, int x, int y)
@@ -1108,6 +1136,11 @@ public class Panels
                     note.receiveLeftClick(note.bundles[i].bounds.Center.X, note.bundles[i].bounds.Center.Y);
             return;
         }
+        int ingredient = Enumerable.Range(0, Math.Min(note.ingredientList.Count, 20)).FirstOrDefault(n => L.Bundle.Ingredient(n).Contains(x, y), -1);
+        bool wasOpen = BundlePick(note) >= 0;
+        bundlePick = ingredient == BundlePick(note) ? -1 : ingredient;
+        bundlePickPage = note.currentPageBundle;
+        if (ingredient >= 0 || (wasOpen && L.Bundle.Bag.Contains(x, y))) return;
         if (L.Bundle.Back.Contains(x, y) && note.backButton != null && note.heldItem == null)
         {
             note.receiveLeftClick(note.backButton.bounds.Center.X, note.backButton.bounds.Center.Y);
