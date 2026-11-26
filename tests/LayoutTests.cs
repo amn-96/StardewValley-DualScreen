@@ -183,6 +183,22 @@ public class LayoutTests
                 Assert.False(rects[i].Intersects(rects[j]), $"{where}: {rects[i]} overlaps {rects[j]}");
     }
 
+    [Theory]
+    [InlineData(620, 540)]
+    [InlineData(640, 480)]
+    public void Tapping_a_tab_scrolls_it_fully_into_view(int w, int h)
+    {
+        var header = new Layouts(w, h, 8, 4).Header;
+        for (int i = 0; i < 8; i++)
+            foreach (int scroll in new[] { 0, header.MaxScroll(8) })
+            {
+                var tab = header.Tab(i);
+                int shown = header.Reveal(i, scroll, 8);
+                Assert.InRange(tab.X - shown, 0, w);
+                Assert.InRange(tab.Right - shown, 0, w);
+            }
+    }
+
     [Theory, MemberData(nameof(Cases))]
     public void Rects_are_inside_the_canvas(int w, int h, string name)
     {

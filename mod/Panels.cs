@@ -327,7 +327,11 @@ public partial class Panels
         {
             int i = HeaderLayout.TabAt(x, tabScroll);
             var visible = Visible;
-            if (MenuLayout == null && i >= 0 && i < visible.Count) Open(visible[i]);
+            if (MenuLayout == null && i >= 0 && i < visible.Count)
+            {
+                Open(visible[i]);
+                tabScroll = L.Header.Reveal(i, tabScroll, visible.Count);
+            }
             return;
         }
         if (Showing == Tab.Today && L.Today.Stat(1).Contains(x, y)) { skillsOpen = true; professionPick = -1; Game1.playSound("bigSelect"); }
@@ -531,6 +535,13 @@ public partial class Panels
         IClickableMenu.drawTextureBox(b, Game1.mouseCursors, src, x, y, w, h, Pal.Frame, scale, false);
         int rim = (int)(src.Width / 6f * scale);
         b.Draw(Game1.staminaRect, new Rectangle(x + rim, y + rim, w - 2 * rim, h - 2 * rim), tint);
+    }
+
+    /// <summary>The game's tick box. Its empty sprite is a dark outline on clear, lost on a dark card without a light backing.</summary>
+    static void Check(SpriteBatch b, bool on, int x, int y, float scale)
+    {
+        if (!on && Pal.IsDark) b.Draw(Game1.staminaRect, new Rectangle(x, y, (int)(9 * scale), (int)(9 * scale)), Pal.Faint * 0.6f);
+        Icon(b, Game1.mouseCursors, on ? CheckOn : CheckOff, x, y, scale);
     }
 
     static void SlotFrame(SpriteBatch b, int x, int y, int size) =>
@@ -813,8 +824,8 @@ public partial class Panels
         {
             // Same gift/week markers as the social page.
             Icon(b, Game1.mouseCursors, Gift, ox + 82, oy + 50, 2);
-            Icon(b, Game1.mouseCursors, f.GiftsThisWeek >= 1 ? CheckOn : CheckOff, ox + 116, oy + 54, 2);
-            Icon(b, Game1.mouseCursors, f.GiftsThisWeek >= 2 ? CheckOn : CheckOff, ox + 138, oy + 54, 2);
+            Check(b, f.GiftsThisWeek >= 1, ox + 116, oy + 54, 2);
+            Check(b, f.GiftsThisWeek >= 2, ox + 138, oy + 54, 2);
             if (npc.isBirthday()) Text(b, "Birthday!", new Vector2(ox + 166, oy + 52), Pal.Bad);
         }
 
@@ -2057,7 +2068,7 @@ public partial class Panels
             Box(b, BoxSrc, r.X, r.Y, r.Width, r.Height, shown ? Pal.Card : Pal.Off, 2f);
             TabIcon(b, Enum.Parse<Tab>(name), r.X + 16, r.Center.Y - 19);
             Text(b, Label(name), new Vector2(r.X + 64, textY), shown ? Pal.Ink : Pal.Faint);
-            Icon(b, Game1.mouseCursors, shown ? CheckOn : CheckOff, L.TabSettings.Show(i).X, iconY, 4);
+            Check(b, shown, L.TabSettings.Show(i).X, iconY, 4);
             Text(b, "Show", new Vector2(L.TabSettings.Show(i).X + 42, textY), shown ? Pal.Ink : Pal.Faint);
             if (i > 0) Icon(b, Game1.mouseCursors, ArrowUp, L.TabSettings.Up(i).X + 26, iconY, 3);
             if (i < config.TabOrder.Count - 1) Icon(b, Game1.mouseCursors, ArrowDown, L.TabSettings.Down(i).X + 26, iconY, 3);

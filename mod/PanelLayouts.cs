@@ -80,6 +80,10 @@ public sealed class HeaderLayout
 
     public int MaxScroll(int count) => Math.Max(0, TabGap + count * (TabW + TabGap) - Bar.Width);
 
+    /// <summary>The least scroll change that shows all of tab i.</summary>
+    public int Reveal(int i, int scroll, int count) =>
+        Math.Clamp(Math.Clamp(scroll, Tab(i).Right + TabGap - Bar.Width, Tab(i).X - TabGap), 0, MaxScroll(count));
+
     /// <summary>Scroll that centres tab i in the strip.</summary>
     public int ScrollTo(int i, int count) => Math.Clamp(Tab(i).Center.X - Bar.Width / 2, 0, MaxScroll(count));
 

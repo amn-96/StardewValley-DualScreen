@@ -125,8 +125,8 @@ public partial class Panels
             }
             Text(b, Fit(animal.displayName, HereLayout.NameW(row, 3, HereLayout.HeartsW)), new Vector2(row.X + HereLayout.IconW, row.Y + 4));
             Hearts(b, Math.Min(animal.friendshipTowardFarmer.Value / 200, 5), pet.X - HereLayout.HeartsW, row.Y + 12, 5);
-            Icon(b, Game1.mouseCursors, animal.wasPet.Value || animal.wasAutoPet.Value ? CheckOn : CheckOff, pet.Center.X - 9, row.Y + 9, 2);
-            Icon(b, Game1.mouseCursors, animal.fullness.Value >= 200 ? CheckOn : CheckOff, fed.Center.X - 9, row.Y + 9, 2);
+            Check(b, animal.wasPet.Value || animal.wasAutoPet.Value, pet.Center.X - 9, row.Y + 9, 2);
+            Check(b, animal.fullness.Value >= 200, fed.Center.X - 9, row.Y + 9, 2);
             if (ToolReady(animal)) Item(b, Cached("(O)" + animal.currentProduce.Value), produce.Center.X - 16, row.Y + 2, 32);
             y += HereLayout.RowH;
         }
@@ -243,7 +243,7 @@ public partial class Panels
             var cell = here.Fish(y, i);
             SlotFrame(b, cell.X, cell.Y, HereLayout.FishCell);
             Item(b, fishHere[i].fish, cell.X + 2, cell.Y + 2, HereLayout.FishCell - 4);
-            if (fishHere[i].bundle) b.Draw(Game1.mouseCursors, cell, new Rectangle(194, 388, 16, 16), Color.LimeGreen);
+            if (fishHere[i].bundle) b.Draw(Game1.mouseCursors, cell, new Rectangle(194, 388, 16, 16), Pal.Bundle);
             if (fishHere[i].isNew) Icon(b, Game1.mouseCursors, FishIcon, cell.Right - 14, cell.Y - 2, 0.875f);
         }
         y += (fishHere.Count + here.FishCols - 1) / here.FishCols * (HereLayout.FishCell + HereLayout.FishGap) + 4;
@@ -252,7 +252,7 @@ public partial class Panels
         x += 20;
         Text(b, "Not caught", new Vector2(x, y), Pal.Faint);
         x += (int)Game1.smallFont.MeasureString("Not caught").X + 24;
-        b.Draw(Game1.mouseCursors, new Rectangle(x, y + 4, 18, 18), new Rectangle(194, 388, 16, 16), Color.LimeGreen);
+        b.Draw(Game1.mouseCursors, new Rectangle(x, y + 4, 18, 18), new Rectangle(194, 388, 16, 16), Pal.Bundle);
         Text(b, "Bundle", new Vector2(x + 24, y), Pal.Faint);
         return y + HereLayout.RowH + HereLayout.SectionGap;
     }
