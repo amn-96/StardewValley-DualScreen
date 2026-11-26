@@ -844,6 +844,9 @@ public class Panels
     {
         var picked = headPick;
         headPick = null;
+        // lovedBy/likedBy outlive the held item, so only hit-test them while they're drawn.
+        bool headsShown = Game1.player.CurrentTool is not FishingRod && Game1.player.ActiveObject is { bigCraftable.Value: false } && cropPlan == null;
+        if (!headsShown) return;
         foreach (var (npcs, at) in new[] { (lovedBy, L.Gifts.Loves), (likedBy, L.Gifts.Likes) })
             for (int i = 0; i < Math.Min(npcs.Count, MaxHeads); i++)
             {
