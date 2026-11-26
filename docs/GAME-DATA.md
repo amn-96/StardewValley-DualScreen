@@ -99,6 +99,15 @@ With a `FishingRod` as `Game1.player.CurrentTool` (`ActiveObject` is null for to
 
 Only plain `(O)` ids that have a non-trap `Data/Fish` row are shown (this drops trash and item queries). Ignored because they change odds or the pick, not eligibility: bait, curiosity lure, luck, water depth, fishing level, `PlayerPosition`/`BobberPosition`. "Not caught" is `!Farmer.fishCaught.ContainsKey(qualifiedId)`; the bundle mark reuses `BundlesNeeding` with a quality-0 fish. Verified against the decompiled `GetFishFromLocationData` and `CheckGenericFishRequirements`.
 
+## Farm animals (`StardewValley.FarmAnimal`, `AnimalHouse`)
+
+The Items tab's right card lists `AnimalHouse.animals` (a `NetLongDictionary<long, FarmAnimal>` on `GameLocation`; `animalLimit` is the building's capacity) when you're inside one. Outdoors it shows the nearest entry of the location's `animals` when it is closer than any villager. Members read, all from the decompiled `FarmAnimal`:
+
+- `displayName` (the animal's given name), `friendshipTowardFarmer` (0-1000; the query menu's heart bar is `/1000`, so 5 hearts = `/200`).
+- Petted today: `wasPet || wasAutoPet`.
+- Fed: `fullness`, set to 255 when fed and compared as `< 200` in `dayUpdate` ("hungry"), so fed = `>= 200`.
+- Produce for a tool: `currentProduce` (unqualified id, null when none), `isAdult()`, and `GetAnimalData().HarvestTool` non-null (`FarmAnimalData.HarvestTool` is the tool name; mirrors `MilkPail`'s check `currentProduce != null && isAdult() && CanGetProduceWithTool`). `DropOvernight` animals never set `currentProduce`; `dayUpdate` drops the item into the building's `objects` with `CanBeSetDown = false`, so produce lying around = `objects.Values.Count(o => !o.CanBeSetDown)` (hay and other placed items keep `CanBeSetDown` true).
+
 ## Not in data (game code only)
 
 Fishing treasure, geode contents (partly in `Data/Objects` `GeodeDrops`), the Traveling Cart's stock and Krobus's daily items are rolled in code. `ItemSources` shows no source for these.

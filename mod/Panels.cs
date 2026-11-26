@@ -95,6 +95,19 @@ public class Panels
     /// <summary>A cheap fingerprint of what the showing screen depends on; the bottom screen redraws when it
     /// changes. No allocations: it runs every few ticks.</summary>
     NPC giftsKeyNpc;
+    int giftsKeyAnimals;
+
+    static int AnimalsKey()
+    {
+        var h = new HashCode();
+        foreach (var animal in AnimalsShown())
+        {
+            h.Add(animal.myID.Value); h.Add(animal.friendshipTowardFarmer.Value / 200); h.Add(animal.wasPet.Value || animal.wasAutoPet.Value);
+            h.Add(animal.fullness.Value >= 200); h.Add(ToolReady(animal) ? animal.currentProduce.Value : null);
+        }
+        if (Game1.currentLocation is AnimalHouse house) h.Add(OnFloor(house));
+        return h.ToHashCode();
+    }
 
     public int StateKey()
     {
@@ -117,8 +130,10 @@ public class Panels
                 h.Add(Game1.dayOfMonth); h.Add(Game1.weatherIcon); h.Add(Game1.player.DailyLuck);
                 h.Add(Crops.Ready); h.Add(Crops.Dry);
                 break;
-            case Tab.Gifts when Game1.ticks % 30 == 0 || giftsKeyNpc != null:
-                if ((giftsKeyNpc = Game1.ticks % 30 == 0 ? NearestVillager(8) : giftsKeyNpc) is NPC n)
+            case Tab.Gifts:
+                if (Game1.ticks % 30 == 0) { giftsKeyNpc = NearestVillager(8); giftsKeyAnimals = AnimalsKey(); }
+                h.Add(giftsKeyAnimals);
+                if (giftsKeyNpc is NPC n)
                 {
                     h.Add(n.Name); h.Add(Game1.dayOfMonth);
                     if (Game1.player.friendshipData.TryGetValue(n.Name, out var f)) { h.Add(f.Points); h.Add(f.GiftsThisWeek); h.Add(f.GiftsToday); }
@@ -507,9 +522,9 @@ public class Panels
         else Head(b, npc, x + 20, y + 20);
     }
 
-    static void Hearts(SpriteBatch b, int hearts, int x, int y)
+    static void Hearts(SpriteBatch b, int hearts, int x, int y, int total = 10)
     {
-        for (int i = 0; i < 10; i++) Icon(b, Game1.mouseCursors, i < hearts ? HeartFull : HeartEmpty, x + i * 16, y, 2);
+        for (int i = 0; i < total; i++) Icon(b, Game1.mouseCursors, i < hearts ? HeartFull : HeartEmpty, x + i * 16, y, 2);
     }
 
     /// <summary>Word-wraps to a fixed width, cutting off after <paramref name="maxLines"/>.</summary>
@@ -722,6 +737,8 @@ public class Panels
         // Right card: the nearest villager.
         var right = L.Gifts.Nearest;
         Card(b, right.X, right.Y, right.Width, right.Height);
+        var animals = AnimalsShown();
+        if (animals.Count > 0) { DrawAnimals(b, animals); return; }
         var npc = NearestVillager(8);
         if (npc == null) { Text(b, "Nobody nearby.", new Vector2(right.X + 14, right.Y + 12), Faint); return; }
 
@@ -881,13 +898,66 @@ public class Panels
         _ => "Neutral on your item",
     };
 
-    static NPC NearestVillager(int tiles)
+    static T Nearest<T>(IEnumerable<T> characters, int tiles) where T : Character
     {
         var me = Game1.player.Tile;
-        return Game1.currentLocation?.characters
-            .Where(n => n.IsVillager && n.CanSocialize && Vector2.Distance(n.Tile, me) <= tiles)
-            .OrderBy(n => Vector2.Distance(n.Tile, me))
+        return characters
+            .Where(c => Vector2.Distance(c.Tile, me) <= tiles)
+            .OrderBy(c => Vector2.Distance(c.Tile, me))
             .FirstOrDefault();
+    }
+
+    static NPC NearestVillager(int tiles) =>
+        Nearest(Game1.currentLocation.characters.Where(n => n.IsVillager && n.CanSocialize), tiles);
+
+    /// <summary>What the right card shows: every animal in an animal house; outside, the nearest farm animal if it's nearer than any villager.</summary>
+    static List<FarmAnimal> AnimalsShown()
+    {
+        if (Game1.currentLocation is AnimalHouse house) return house.animals.Values.Take(GiftsLayout.AnimalMax).ToList();
+        var animal = Nearest(Game1.currentLocation.animals.Values, 8);
+        var npc = NearestVillager(8);
+        var shown = new List<FarmAnimal>();
+        if (animal != null && (npc == null || Vector2.Distance(animal.Tile, Game1.player.Tile) < Vector2.Distance(npc.Tile, Game1.player.Tile))) shown.Add(animal);
+        return shown;
+    }
+
+    static bool ToolReady(FarmAnimal animal) =>
+        animal.currentProduce.Value != null && animal.isAdult() && animal.GetAnimalData().HarvestTool != null;
+
+    // Produce a coop or barn animal dropped overnight; it stays on the floor until picked up.
+    static int OnFloor(AnimalHouse house) => house.objects.Values.Count(o => !o.CanBeSetDown);
+
+    static readonly Dictionary<string, Item> produceIcons = new();
+
+    void DrawAnimals(SpriteBatch b, List<FarmAnimal> animals)
+    {
+        var at = L.Gifts.VillagerAt;
+        var house = Game1.currentLocation as AnimalHouse;
+        Text(b, house != null ? $"Animals {animals.Count}/{house.animalLimit.Value}" : "Animal nearby", new Vector2(at.X, at.Y), Faint);
+        var header = L.Gifts.AnimalRow(0);
+        Text(b, "Pet", new Vector2(header.X + GiftsLayout.AnimalPetX, at.Y), Faint);
+        Text(b, "Fed", new Vector2(header.X + GiftsLayout.AnimalFedX, at.Y), Faint);
+        Text(b, "Item", new Vector2(header.X + GiftsLayout.AnimalItemX, at.Y), Faint);
+        for (int i = 0; i < animals.Count; i++)
+        {
+            var animal = animals[i];
+            var row = L.Gifts.AnimalRow(i);
+            float ny = row.Y;
+            Wrapped(b, animal.displayName, row.X, ref ny, GiftsLayout.AnimalNameW, Ink, 1);
+            Hearts(b, Math.Min(animal.friendshipTowardFarmer.Value / 200, 5), row.X + GiftsLayout.AnimalHeartsX, row.Y + 7, 5);
+            Icon(b, Game1.mouseCursors, animal.wasPet.Value || animal.wasAutoPet.Value ? CheckOn : CheckOff, row.X + GiftsLayout.AnimalPetX, row.Y + 4, 2);
+            Icon(b, Game1.mouseCursors, animal.fullness.Value >= 200 ? CheckOn : CheckOff, row.X + GiftsLayout.AnimalFedX, row.Y + 4, 2);
+            if (ToolReady(animal))
+            {
+                string id = "(O)" + animal.currentProduce.Value;
+                if (!produceIcons.TryGetValue(id, out var produce)) produceIcons[id] = produce = ItemRegistry.Create(id);
+                Item(b, produce, row.X + GiftsLayout.AnimalItemX, row.Y + 1, 24);
+            }
+        }
+        var note = L.Gifts.AnimalRow(house != null ? GiftsLayout.AnimalMax : 1);
+        if (house != null && OnFloor(house) is int floor and > 0) Text(b, $"{floor} on the floor to pick up", new Vector2(note.X, note.Y), Faint);
+        else if (house == null && ToolReady(animals[0]))
+            Text(b, $"Ready: use the {animals[0].GetAnimalData().HarvestTool}", new Vector2(note.X, note.Y), Color.DarkGreen);
     }
 
     // Loved items are created once per villager shown, not on every redraw.

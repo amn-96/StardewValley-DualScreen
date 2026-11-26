@@ -42,6 +42,7 @@ public class LayoutTests
                 new Rectangle[0], UnderHeader: true),
             new Screen("Gifts", new[] { l.Gifts.Held, l.Gifts.Nearest },
                 new[] { (l.Gifts.Held, Range(12, i => GiftsLayout.Head(l.Gifts.Loves, i)).Concat(Range(12, i => GiftsLayout.Head(l.Gifts.Likes, i))).ToArray()),
+                    (l.Gifts.Nearest, Range(GiftsLayout.AnimalMax + 1, l.Gifts.AnimalRow)),
                     (l.Gifts.Held, Range(GiftsLayout.FishMax, l.Gifts.Fish).Append(new Rectangle(l.Gifts.FishLegend.X, l.Gifts.FishLegend.Y, 200, 26)).ToArray()) },
                 Range(12, i => GiftsLayout.Head(l.Gifts.Loves, i)), UnderHeader: true),
             new Screen("People",
