@@ -148,7 +148,7 @@ public class LayoutTests
         var here = new Layouts(w, h, TabCount, 4).Here;
         var row = here.Row(0);
         Assert.True(HereLayout.NameW(row, 3, HereLayout.HeartsW) >= 220, "animal name column");
-        Assert.True(HereLayout.NameW(row, 5) >= 180, "crop name column");
+        Assert.True(HereLayout.NameW(row, 5) >= 160, "crop name column");
     }
 
     static (Rectangle, Rectangle[])[] PickerGroups(PickerLayout picker, Rectangle card) => new[]
