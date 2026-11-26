@@ -21,7 +21,9 @@ Item IDs: data files mix qualified (`(O)145`) and unqualified (`145`) IDs. Norma
 | | `SpawnFishData` | `ItemId`, `Season?`, `Condition`, `FishAreaId`, `MinFishingLevel`, `IsBossFish`, `CatchLimit` |
 | | `SpawnForageData` | `ItemId`, `Season?` (null = all seasons), `Chance` |
 | `DataLoader.Crops` | `Dictionary<string, CropData>` keyed by **seed** item ID | `Seasons`, `DaysInPhase` (sum = days to grow), `RegrowDays` (-1 = none), `HarvestItemId`, `IsRaised`, `IsPaddyCrop` |
-| `DataLoader.FarmAnimals` | `Dictionary<string, FarmAnimalData>` | `DisplayName` (tokenised), `House`, `ProduceItemIds` / `DeluxeProduceItemIds: List<FarmAnimalProduce>` (`ItemId`, `MinimumFriendship`, `Condition`), `DeluxeProduceMinimumFriendship` |
+| `DataLoader.FarmAnimals` | `Dictionary<string, FarmAnimalData>` | `DisplayName` (tokenised), `House`, `ProduceItemIds` / `DeluxeProduceItemIds: List<FarmAnimalProduce>` (`ItemId`, `MinimumFriendship`, `Condition`), `DeluxeProduceMinimumFriendship`, `HarvestTool`, `ShopTexture` / `ShopSourceRect` (the purchase menu's animal icon; `ShopTexture` can be null for modded animals) |
+| `DataLoader.MonsterSlayerQuests` | `Dictionary<string, MonsterSlayerQuestData>` keyed by goal id | `DisplayName` (tokenised), `Targets: List<string>` (monster names), `Count`, `RewardItemId` (may be null) |
+| `Game1.fruitTreeData` (`DataLoader.FruitTrees`) | `IDictionary<string, FruitTreeData>` keyed by **sapling** item ID | `DisplayName` (tokenised) |
 | `DataLoader.Machines` | `Dictionary<string, MachineData>` keyed by machine's qualified ID, e.g. `(BC)12` | `OutputRules[].Triggers[].RequiredItemId` / `RequiredTags`, `OutputRules[].OutputItem[].ItemId`, `MinutesUntilReady`, `DaysUntilReady` |
 
 `SpawnFishData`, `SpawnForageData` and `MachineItemOutput` all extend `GenericSpawnItemData` (`ItemId`, `RandomItemId`, `MinStack`, `Quality`, ...).
@@ -89,7 +91,7 @@ A held (or shop-picked) `(O)` item whose `ItemId` is a key of `DataLoader.Crops`
 
 ## Fish biting here (`FishHere`)
 
-With a `FishingRod` as `Game1.player.CurrentTool` (`ActiveObject` is null for tools), the Items tab lists the fish that can bite now. The candidates are `DataLoader.Locations["Default"].Fish` plus `GameLocation.GetData().Fish`, the two lists `GameLocation.GetFishFromLocationData` concatenates. A spawn is kept when:
+On the Here tab (no rod needed) the fish that can bite now. The candidates are `DataLoader.Locations["Default"].Fish` plus `GameLocation.GetData().Fish`, the two lists `GameLocation.GetFishFromLocationData` concatenates. A spawn is kept when:
 
 - `Season` is null or equals `Game1.GetSeasonForLocation(location)`.
 - `FishAreaId` is null or equals the area from `GameLocation.TryGetFishAreaForTile(Game1.player.Tile, ...)` (the game uses the bobber's tile; we use the player's).
@@ -97,16 +99,31 @@ With a `FishingRod` as `Game1.player.CurrentTool` (`ActiveObject` is null for to
 - `GameStateQuery.CheckConditions(spawn.Condition, location)` passes.
 - Unless `IgnoreFishDataRequirements`: `Game1.timeOfDay` is inside a start/end pair of `Data/Fish` field 5, and field 7 weather matches `GameLocation.IsRainingHere()`.
 
-Only plain `(O)` ids that have a non-trap `Data/Fish` row are shown (this drops trash and item queries). Ignored because they change odds or the pick, not eligibility: bait, curiosity lure, luck, water depth, fishing level, `PlayerPosition`/`BobberPosition`. "Not caught" is `!Farmer.fishCaught.ContainsKey(qualifiedId)`; the bundle mark reuses `BundlesNeeding` with a quality-0 fish. Verified against the decompiled `GetFishFromLocationData` and `CheckGenericFishRequirements`.
+Only plain `(O)` ids that have a non-trap `Data/Fish` row are shown (this drops trash and item queries). Ignored because they change odds or the pick, not eligibility: bait, curiosity lure, luck, water depth, fishing level, `PlayerPosition`/`BobberPosition`. "Not caught" is `!Farmer.fishCaught.ContainsKey(qualifiedId)`; the bundle mark reuses `BundlesNeeding` with a quality-0 fish. Verified against the decompiled `GetFishFromLocationData` and `CheckGenericFishRequirements`. Because the player's position isn't checked against water, any location with fish data counts as having fish here (and so lights the Here tab).
 
 ## Farm animals (`StardewValley.FarmAnimal`, `AnimalHouse`)
 
-The Items tab's right card lists `AnimalHouse.animals` (a `NetLongDictionary<long, FarmAnimal>` on `GameLocation`; `animalLimit` is the building's capacity) when you're inside one. Outdoors it shows the nearest entry of the location's `animals` when it is closer than any villager. Members read, all from the decompiled `FarmAnimal`:
+The Here tab's roster lists `AnimalHouse.animals` (a `NetLongDictionary<long, FarmAnimal>`; `animalLimit` is the building's capacity) when you're inside one. Members read, all from the decompiled `FarmAnimal`:
 
 - `displayName` (the animal's given name), `friendshipTowardFarmer` (0-1000; the query menu's heart bar is `/1000`, so 5 hearts = `/200`).
 - Petted today: `wasPet || wasAutoPet`.
 - Fed: `fullness`, set to 255 when fed and compared as `< 200` in `dayUpdate` ("hungry"), so fed = `>= 200`.
 - Produce for a tool: `currentProduce` (unqualified id, null when none), `isAdult()`, and `GetAnimalData().HarvestTool` non-null (`FarmAnimalData.HarvestTool` is the tool name; mirrors `MilkPail`'s check `currentProduce != null && isAdult() && CanGetProduceWithTool`). `DropOvernight` animals never set `currentProduce`; `dayUpdate` drops the item into the building's `objects` with `CanBeSetDown = false`, so produce lying around = `objects.Values.Count(o => !o.CanBeSetDown)` (hay and other placed items keep `CanBeSetDown` true).
+- Type icon: `GetAnimalData()` (`Game1.farmAnimalData[type]`), `ShopTexture` loaded with `Game1.content` and cut by `ShopSourceRect`, as `PurchaseAnimalsMenu` draws it (it skips animals whose `ShopTexture` is null, and so do we).
+- Hay: `GameLocation.piecesOfHay` (a `NetInt`) on the Farm, which is where `Game1.StoreHayInAnySilo` ends up for a barn or coop (their own `piecesOfHay` stays 0, as they have no buildings), and `GameLocation.GetHayCapacity()`, the sum of `Building.hayCapacity` over completed buildings (`daysOfConstructionLeft <= 0`). The silo's own tooltip prints the same pair (`Strings\Buildings:PiecesOfHay`). Hay's item is `(O)178`.
+
+## Crops and fruit trees (`CropTracker`)
+
+Built for the current `GameLocation` only, from `terrainFeatures` and `objects`, then cached per location until a day starts, a tool swing ends or the bag changes.
+
+- Crop tiles: `HoeDirt` in `terrainFeatures`, and `IndoorPot.hoeDirt` in `objects`. Only those with a `crop` whose `indexOfHarvest` is non-null (the harvest item's unqualified id) are listed; forage crops (Ginger Island ginger) have no `indexOfHarvest` and are left out.
+- Ready: `HoeDirt.readyForHarvest()` and not `crop.dead`. Dry: not ready, not dead, `needsWatering() && !isWatered()` and not (outdoors and `IsRainingHere()`). Dead: `crop.dead`.
+- Days until ready, from `Crop.newDay`: a growing crop advances `dayOfCurrentPhase` by one a night and moves to the next `phaseDays` entry when it reaches that phase's length; the last `phaseDays` entry is a 99999 placeholder. Left = `phaseDays[currentPhase] - dayOfCurrentPhase` plus the lengths of every later phase except the placeholder. A regrowing crop (`fullyGrown`) counts `dayOfCurrentPhase` down to 0, so left = `dayOfCurrentPhase`. Watering is ignored, as in the seed planner.
+- Fruit trees: `FruitTree` in `terrainFeatures`, not `stump`. `treeId` is the sapling's item id (`Object.placementAction` calls `new FruitTree(ItemId)`), so the icon is `(O)<treeId>` and the name is `Game1.fruitTreeData[treeId].DisplayName`. Young = `growthStage < FruitTree.treeStage` (4); days to mature = `daysUntilMature` (counts down nightly); fruit = `fruit.Count`.
+
+## Monster Slayer (`AdventureGuild`, `Stats`)
+
+A goal is shown when any `Targets` name matches the `Name` of a `StardewValley.Monsters.Monster` in `Game1.currentLocation.characters` (`GameLocation.onMonsterKilled` calls `Stats.monsterKilled(monster.Name)`, the same name). Killed = sum of `Game1.stats.getMonstersKilled(target)` over `Targets`, as `AdventureGuild.IsComplete` does; done = killed `>= Count`. The reward is collected when `AdventureGuild.HasCollectedReward(player, goalId)` (`mailReceived` contains `Gil_<goalId>`); a done goal not yet collected is what Gil pays out. Goals with null `Targets` count as complete in the game and cannot match a monster, so they never show.
 
 ## Not in data (game code only)
 

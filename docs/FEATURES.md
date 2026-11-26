@@ -9,8 +9,8 @@ Everything the bottom screen does, tab by tab. Back to the [README](../README.md
 
 ## Today
 
-What you'd otherwise check the TV, the calendar and the field for each morning: luck, tomorrow's
-weather, crops ready and dry, the traveling cart and festivals, and this week's birthdays.
+What you'd otherwise check the TV and the calendar for each morning: luck, tomorrow's weather, the
+traveling cart and festivals, and this week's birthdays. (Crops moved to Here.)
 
 ![Today tab](screenshots/today.png)
 
@@ -18,11 +18,18 @@ weather, crops ready and dry, the traveling cart and festivals, and this week's 
 
 Hold an item to see who loves and likes it, and which bundle needs it. A faint note beside its price says when you've never shipped, caught, cooked or donated it, and vanishes once that's done. Holding a seed swaps loves and likes for its crop plan: seasons, days to grow (base, no fertilizer), the day it would be ready if planted today, and a red warning if the season ends first. The shop's item card shows the same for seeds. Walk up to a villager to see their hearts, this week's gifts and what they love. No more wiki tab open beside the game.
 
-With a fishing rod out, the left card lists the fish that can bite where you stand right now (season, time, weather and the game's own location conditions), each marked if you've never caught it and outlined green if a Community Center bundle still needs it.
-
-Inside a coop or barn the right card lists every animal with its hearts, whether it's been petted and fed today, the milk or wool waiting for a tool, and how many eggs and the like are on the floor. Out in the field, an animal nearer than any villager gets the same card for just that one.
 
 ![Items tab next to Pierre](screenshots/gifts.png)
+
+## Here
+
+What's specific to the room or field you're standing in, as sections in one scrolling card. The tab pulses softly gold, from any other tab, whenever there is something to see here. Sections, in this order:
+
+- **Animals** (inside a coop or barn): one row per animal with its type icon, name, hearts, whether it's been petted and fed today, and the milk or wool waiting for a tool. Below: eggs and the like lying on the floor, and the hay left in your silos.
+- **Crops** (any location with planted crops or garden pots): grouped by crop with how many, how many are ready, how many are dry, the days until the next harvest and how many have died. **Fruit trees** get their own table: how many, fruit waiting, young ones and the days until the first matures.
+- **Fish biting now** (no rod needed): the fish that can bite where you stand (season, time, weather and the game's own location conditions), each marked if you've never caught it and outlined green if a Community Center bundle still needs it.
+- **Monster Slayer** (anywhere monsters are, such as the mines): your progress on each goal one of the monsters here counts toward, with a mark once the reward is collected from Gil and a gift box while it's waiting.
+- Otherwise: the villagers you've met who are here with you, or "Nothing special here."
 
 ## People
 
@@ -98,7 +105,7 @@ game's.
 The top screen keeps just the title art; New, Load, Co-op and Exit live on the bottom, along with
 your save list, and the background follows the game's camera into the night sky when Load opens.
 Loading uses the game's own scroll strip. Exit fully closes the app (Cinderbox otherwise leaves it,
-and its music, running). A Tabs page lets you hide and reorder tabs, and the mod remembers the one
+and its music, running). A Tabs page lets you hide and reorder tabs (Here slots in after Items for existing setups), and the mod remembers the one
 you used last.
 
 | Load | Tabs |
