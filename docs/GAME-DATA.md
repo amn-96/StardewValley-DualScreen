@@ -83,6 +83,10 @@ The Items tab's "Not shipped / donated / caught / cooked" callout applies the pa
 
 Icons are the page's side tabs in `Game1.mouseCursors`: shipped (640,80), fish (640,64), artifacts (656,64), minerals (672,64), cooking (688,64), all 16x16. Only `(O)` items qualify (`Item.TypeDefinitionId`; held furniture is also an `Object`).
 
+## Seed planner
+
+A held (or shop-picked) `(O)` item whose `ItemId` is a key of `DataLoader.Crops` shows the crop's plan instead of loves/likes. Days to grow = `sum(DaysInPhase)`, ready day = today + that (fertilizer and professions ignored). A season is 28 days: the crop survives through the last season of the run of consecutive `CropData.Seasons` starting now (`Game1.seasonIndex`, `Season` enum order Spring..Winter), so it warns when `dayOfMonth + days > 28 * run`, or when the current season isn't in the list. `GameLocation.SeedsIgnoreSeasonsHere()` (greenhouse, Ginger Island farm) suppresses the warning. Verified by decompiling `CropData`, `GameLocation.SeedsIgnoreSeasonsHere` and `Utility.getSeasonNameFromNumber`; the date maths mirrors `Utility.getDateStringFor`.
+
 ## Not in data (game code only)
 
 Fishing treasure, geode contents (partly in `Data/Objects` `GeodeDrops`), the Traveling Cart's stock and Krobus's daily items are rolled in code. `ItemSources` shows no source for these.

@@ -79,6 +79,7 @@ public class Panels
     string lovedFor;
     List<NPC> lovedBy = new(), likedBy = new();
     List<string> bundles = new();
+    CropPlan cropPlan;
 
     /// <summary>Ticks between redraws for screens that move on their own; 0 = static, redraw only on change.</summary>
     public int AnimationInterval =>
@@ -113,7 +114,7 @@ public class Panels
             case Tab.Gifts when Game1.ticks % 30 == 0 || giftsKeyNpc != null:
                 if ((giftsKeyNpc = Game1.ticks % 30 == 0 ? NearestVillager(8) : giftsKeyNpc) is NPC n)
                 {
-                    h.Add(n.Name);
+                    h.Add(n.Name); h.Add(Game1.dayOfMonth);
                     if (Game1.player.friendshipData.TryGetValue(n.Name, out var f)) { h.Add(f.Points); h.Add(f.GiftsThisWeek); h.Add(f.GiftsToday); }
                 }
                 break;
@@ -690,8 +691,20 @@ public class Panels
                 Text(b, goalText, new Vector2(goalX - 4 - Game1.smallFont.MeasureString(goalText).X, left.Y + 60), Faint);
             }
 
-            HeadsRow(b, "Loves it", HeartFull, lovedBy, L.Gifts.Loves);
-            HeadsRow(b, "Likes it", HeartEmpty, likedBy, L.Gifts.Likes);
+            if (cropPlan != null)
+            {
+                float cy = L.Gifts.Loves.Y;
+                int cropW = left.Width - 2 * Layout.TextInset;
+                Wrapped(b, "Grows in " + cropPlan.Seasons, L.Gifts.Loves.X, ref cy, cropW, Ink, 2);
+                Wrapped(b, cropPlan.Days + " (base)", L.Gifts.Loves.X, ref cy, cropW, Ink, 1);
+                Wrapped(b, cropPlan.Ready, L.Gifts.Loves.X, ref cy, cropW, Color.DarkGreen, 1);
+                if (cropPlan.Warning != null) Wrapped(b, cropPlan.Warning, L.Gifts.Loves.X, ref cy, cropW, Color.DarkRed, 2);
+            }
+            else
+            {
+                HeadsRow(b, "Loves it", HeartFull, lovedBy, L.Gifts.Loves);
+                HeadsRow(b, "Likes it", HeartEmpty, likedBy, L.Gifts.Likes);
+            }
             if (bundles.Count > 0)
             {
                 float by = L.Gifts.Bundle.Y;
@@ -850,22 +863,45 @@ public class Panels
 
     void RefreshHeld(SObject held)
     {
-        string key = held.QualifiedItemId + held.Quality;
+        string key = held.QualifiedItemId + held.Quality + Game1.stats.DaysPlayed;
         if (key == lovedFor) return;
         lovedFor = key;
         lovedBy = new(); likedBy = new();
-        Utility.ForEachVillager(npc =>
-        {
-            // Skip people you haven't met yet: showing their faces would spoil them.
-            if (npc.CanReceiveGifts() && Met(npc))
+        cropPlan = PlanFor(held);
+        if (cropPlan == null)
+            Utility.ForEachVillager(npc =>
             {
-                int t = npc.getGiftTasteForThisItem(held);
-                if (t == NPC.gift_taste_love) lovedBy.Add(npc);
-                else if (t == NPC.gift_taste_like) likedBy.Add(npc);
-            }
-            return true;
-        });
+                // Skip people you haven't met yet: showing their faces would spoil them.
+                if (npc.CanReceiveGifts() && Met(npc))
+                {
+                    int t = npc.getGiftTasteForThisItem(held);
+                    if (t == NPC.gift_taste_love) lovedBy.Add(npc);
+                    else if (t == NPC.gift_taste_like) likedBy.Add(npc);
+                }
+                return true;
+            });
         bundles = BundlesNeeding(held);
+    }
+
+    sealed record CropPlan(string Seasons, string Days, string Ready, string Warning);
+
+    /// <summary>Base growth only: fertilizer and professions are ignored. A season is 28 days, and a crop dies at the end
+    /// of the last season in a run of consecutive seasons it grows in, unless the location ignores seasons.</summary>
+    static CropPlan PlanFor(Item seed)
+    {
+        if (seed.TypeDefinitionId != "(O)" || !DataLoader.Crops(Game1.content).TryGetValue(seed.ItemId, out var crop)) return null;
+        int growDays = crop.DaysInPhase.Sum(), season = Game1.seasonIndex, readyDay = Game1.dayOfMonth + growDays - 1;
+        string warning = null;
+        if (!Game1.currentLocation.SeedsIgnoreSeasonsHere())
+        {
+            int run = crop.Seasons.Contains((Season)season) ? 1 : 0;
+            while (run is > 0 and < 4 && crop.Seasons.Contains((Season)((season + run) % 4))) run++;
+            if (run == 0) warning = $"Won't grow in {Utility.getSeasonNameFromNumber(season)}";
+            else if (Game1.dayOfMonth + growDays > 28 * run) warning = $"Won't mature before {Utility.getSeasonNameFromNumber((season + run - 1) % 4)} ends";
+        }
+        return new(string.Join(", ", crop.Seasons.Select(s => Utility.getSeasonNameFromNumber((int)s))),
+            $"{growDays} days" + (crop.RegrowDays > 0 ? $", then every {crop.RegrowDays}" : ""),
+            $"Ready {Utility.getSeasonNameFromNumber((season + readyDay / 28) % 4)} {readyDay % 28 + 1}", warning);
     }
 
     static List<string> BundlesNeeding(SObject o)
@@ -2053,6 +2089,14 @@ public class Panels
             Icon(b, Game1.mouseCursors, Coin, infoCard.X + 82, infoCard.Y + 40, 2);
             Text(b, stock.Price.ToString(), new Vector2(infoCard.X + 104, infoCard.Y + 36));
             if (stock.Stock != int.MaxValue) Text(b, $"{stock.Stock} left", new Vector2(infoCard.X + 174, infoCard.Y + 36), Faint);
+            if (shopPick is Item seed && PlanFor(seed) is CropPlan crop)
+            {
+                // Right of the name and price, above the Buy buttons.
+                int cropX = infoCard.X + 280, cropW = infoCard.Right - Layout.TextInset - cropX;
+                float cropY = infoCard.Y + Layout.TextTop;
+                Wrapped(b, $"{crop.Seasons} · {crop.Days}", cropX, ref cropY, cropW, Faint, 1);
+                Wrapped(b, crop.Warning ?? crop.Ready, cropX, ref cropY, cropW, crop.Warning == null ? Color.DarkGreen : Color.DarkRed, 1);
+            }
             // The description the top screen shows in its tooltip, beside the Buy buttons.
             float dy = infoCard.Y + 68;
             Wrapped(b, shopPick.getDescription().Replace('\n', ' '), infoCard.X + 14, ref dy, shopLayout.InfoTap.Width - 16, Faint, 1);

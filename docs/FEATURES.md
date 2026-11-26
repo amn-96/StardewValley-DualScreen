@@ -16,7 +16,7 @@ weather, crops ready and dry, the traveling cart and festivals, and this week's 
 
 ## Items
 
-Hold an item to see who loves and likes it, and which bundle needs it. A faint note beside its price says when you've never shipped, caught, cooked or donated it, and vanishes once that's done. Walk up to a villager to see
+Hold an item to see who loves and likes it, and which bundle needs it. A faint note beside its price says when you've never shipped, caught, cooked or donated it, and vanishes once that's done. Holding a seed swaps loves and likes for its crop plan: seasons, days to grow (base, no fertilizer), the day it would be ready if planted today, and a red warning if the season ends first. The shop's item card shows the same for seeds. Walk up to a villager to see
 their hearts, this week's gifts and what they love. No more wiki tab open beside the game.
 
 ![Items tab next to Pierre](screenshots/gifts.png)
