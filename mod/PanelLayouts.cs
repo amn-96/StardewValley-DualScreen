@@ -121,7 +121,8 @@ public sealed class GiftsLayout
     // Heads stay at a crisp 2x (32 px); the 40 px cell is the touch target and room for the selection frame.
     public const int HeadCell = 40, HeadsPerRow = 6, HeadRows = 2;
     public readonly Rectangle Held, Nearest;
-    public readonly Point VillagerAt, Loves, Likes, Bundle;
+    public const int FishCols = 5, FishCell = 44, FishGap = 4, FishMax = 25;
+    public readonly Point VillagerAt, Loves, Likes, Bundle, FishLegend;
     public readonly int BundleLines;
 
     public GiftsLayout(int w, int h)
@@ -135,7 +136,11 @@ public sealed class GiftsLayout
         Loves = new(Held.X + TextInset, Held.Y + 92);
         Likes = new(Loves.X, Loves.Y + 26 + HeadRows * HeadCell + 8);
         Bundle = new(Loves.X, Likes.Y + 26 + HeadRows * HeadCell + 6);
+        FishLegend = new(Loves.X, Held.Bottom - TextInset - 26);
     }
+
+    /// <summary>Fish i of the catchable-here grid, which takes the loves/likes area.</summary>
+    public Rectangle Fish(int i) => Cell(Loves, FishCols, i, FishCell, FishCell, FishGap, FishGap);
 
     /// <summary>Head i of a loves/likes row whose label is at <paramref name="label"/>.</summary>
     public static Rectangle Head(Point label, int i) => Cell(new Point(label.X - 4, label.Y + 26), HeadsPerRow, i, HeadCell, HeadCell);

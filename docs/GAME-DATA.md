@@ -87,6 +87,18 @@ Icons are the page's side tabs in `Game1.mouseCursors`: shipped (640,80), fish (
 
 A held (or shop-picked) `(O)` item whose `ItemId` is a key of `DataLoader.Crops` shows the crop's plan instead of loves/likes. Days to grow = `sum(DaysInPhase)`, ready day = today + that (fertilizer and professions ignored). A season is 28 days: the crop survives through the last season of the run of consecutive `CropData.Seasons` starting now (`Game1.seasonIndex`, `Season` enum order Spring..Winter), so it warns when `dayOfMonth + days > 28 * run`, or when the current season isn't in the list. `GameLocation.SeedsIgnoreSeasonsHere()` (greenhouse, Ginger Island farm) suppresses the warning. Verified by decompiling `CropData`, `GameLocation.SeedsIgnoreSeasonsHere` and `Utility.getSeasonNameFromNumber`; the date maths mirrors `Utility.getDateStringFor`.
 
+## Fish biting here (`FishHere`)
+
+With a `FishingRod` as `Game1.player.CurrentTool` (`ActiveObject` is null for tools), the Items tab lists the fish that can bite now. The candidates are `DataLoader.Locations["Default"].Fish` plus `GameLocation.GetData().Fish`, the two lists `GameLocation.GetFishFromLocationData` concatenates. A spawn is kept when:
+
+- `Season` is null or equals `Game1.GetSeasonForLocation(location)`.
+- `FishAreaId` is null or equals the area from `GameLocation.TryGetFishAreaForTile(Game1.player.Tile, ...)` (the game uses the bobber's tile; we use the player's).
+- `CatchLimit` isn't used up in `Farmer.fishCaught` (the `[0]` count).
+- `GameStateQuery.CheckConditions(spawn.Condition, location)` passes.
+- Unless `IgnoreFishDataRequirements`: `Game1.timeOfDay` is inside a start/end pair of `Data/Fish` field 5, and field 7 weather matches `GameLocation.IsRainingHere()`.
+
+Only plain `(O)` ids that have a non-trap `Data/Fish` row are shown (this drops trash and item queries). Ignored because they change odds or the pick, not eligibility: bait, curiosity lure, luck, water depth, fishing level, `PlayerPosition`/`BobberPosition`. "Not caught" is `!Farmer.fishCaught.ContainsKey(qualifiedId)`; the bundle mark reuses `BundlesNeeding` with a quality-0 fish. Verified against the decompiled `GetFishFromLocationData` and `CheckGenericFishRequirements`.
+
 ## Not in data (game code only)
 
 Fishing treasure, geode contents (partly in `Data/Objects` `GeodeDrops`), the Traveling Cart's stock and Krobus's daily items are rolled in code. `ItemSources` shows no source for these.

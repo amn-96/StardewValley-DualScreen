@@ -10,6 +10,7 @@ using StardewValley.GameData.Objects;
 using StardewValley.Locations;
 using StardewValley.Menus;
 using StardewValley.TerrainFeatures;
+using StardewValley.Tools;
 using StardewValley.WorldMaps;
 using SObject = StardewValley.Object;
 using static DualScreen.Layout;
@@ -105,6 +106,11 @@ public class Panels
         for (int i = 0; i < items.Count; i++)
             if (items[i] is Item it) { h.Add(i); h.Add(it.QualifiedItemId); h.Add(it.Stack); h.Add(it.Quality); }
         h.Add(Game1.player.CurrentToolIndex);
+        if (Showing == Tab.Gifts && Game1.player.CurrentTool is FishingRod)
+        {
+            h.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Game1.currentLocation)); h.Add(Game1.timeOfDay); h.Add(Game1.player.fishCaught.Length);
+            if (Game1.currentLocation.GetData()?.FishAreas.Count > 0) h.Add(Game1.player.TilePoint);
+        }
         switch (Showing)
         {
             case Tab.Today:
@@ -673,7 +679,8 @@ public class Panels
         var left = L.Gifts.Held;
         Card(b, left.X, left.Y, left.Width, left.Height);
         var held = Game1.player.ActiveObject;
-        if (held == null || held.bigCraftable.Value)
+        if (Game1.player.CurrentTool is FishingRod rod) DrawFishing(b, left, rod);
+        else if (held == null || held.bigCraftable.Value)
             Text(b, "Hold an item to see\nwho loves it.", new Vector2(left.X + 14, left.Y + 12), Faint);
         else
         {
@@ -719,6 +726,45 @@ public class Panels
         if (npc == null) { Text(b, "Nobody nearby.", new Vector2(right.X + 14, right.Y + 12), Faint); return; }
 
         DrawVillager(b, npc, held, L.Gifts.VillagerAt.X, L.Gifts.VillagerAt.Y);
+    }
+
+    (GameLocation where, string area, int time, uint day, int caught) fishKey;
+    List<(SObject fish, bool isNew, bool bundle)> fishHere = new();
+
+    void RefreshFish()
+    {
+        var where = Game1.currentLocation;
+        where.TryGetFishAreaForTile(Game1.player.Tile, out var area, out _);
+        var key = (where, area, Game1.timeOfDay, Game1.stats.DaysPlayed, Game1.player.fishCaught.Length);
+        if (key == fishKey) return;
+        fishKey = key;
+        fishHere = FishHere.Now(where, area).Take(GiftsLayout.FishMax)
+            .Select(f => (f, !Game1.player.fishCaught.ContainsKey(f.QualifiedItemId), BundlesNeeding(f).Count > 0)).ToList();
+    }
+
+    void DrawFishing(SpriteBatch b, Rectangle left, Tool rod)
+    {
+        RefreshFish();
+        SlotFrame(b, left.X + 14, left.Y + 12, 64);
+        Item(b, rod, left.X + 14, left.Y + 12, 64);
+        float ny = left.Y + 14;
+        Wrapped(b, "Biting now", left.X + 88, ref ny, left.Width - 100, Ink, 1);
+        Wrapped(b, Game1.currentLocation.DisplayName, left.X + 88, ref ny, left.Width - 100, Faint, 2);
+        var at = L.Gifts.Loves;
+        if (fishHere.Count == 0) { Text(b, "Nothing biting here now.", new Vector2(at.X, at.Y), Faint); return; }
+        for (int i = 0; i < fishHere.Count; i++)
+        {
+            var cell = L.Gifts.Fish(i);
+            SlotFrame(b, cell.X, cell.Y, GiftsLayout.FishCell);
+            Item(b, fishHere[i].fish, cell.X + 2, cell.Y + 2, GiftsLayout.FishCell - 4);
+            if (fishHere[i].bundle) b.Draw(Game1.mouseCursors, cell, new Rectangle(194, 388, 16, 16), Color.LimeGreen);
+            if (fishHere[i].isNew) Icon(b, Game1.mouseCursors, FishIcon, cell.Right - 14, cell.Y - 2, 0.875f);
+        }
+        var legend = L.Gifts.FishLegend;
+        Icon(b, Game1.mouseCursors, FishIcon, legend.X, legend.Y + 4, 1);
+        Text(b, "Not caught", new Vector2(legend.X + 20, legend.Y), Faint);
+        b.Draw(Game1.mouseCursors, new Rectangle(legend.X + 128, legend.Y + 4, 18, 18), new Rectangle(194, 388, 16, 16), Color.LimeGreen);
+        Text(b, "Bundle", new Vector2(legend.X + 152, legend.Y), Faint);
     }
 
     /// <summary>Portrait, hearts, this week's gifts, the held item's reaction and loved items, from (ox, oy).</summary>
