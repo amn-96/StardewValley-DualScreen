@@ -79,11 +79,33 @@ public sealed class HeaderLayout
     public static int TabAt(int x, int scroll) => (x + scroll - TabGap) / (TabW + TabGap);
 
     public int MaxScroll(int count) => Math.Max(0, TabGap + count * (TabW + TabGap) - Bar.Width);
+
+    /// <summary>Scroll that centres tab i in the strip.</summary>
+    public int ScrollTo(int i, int count) => Math.Clamp(Tab(i).Center.X - Bar.Width / 2, 0, MaxScroll(count));
+
+    public const int PickW = 200, PickRowMax = 44, PickInset = 8;
+
+    /// <summary>Hold-to-pick list dropped under the strip at the finger's x: one row per tab, kept on the canvas.</summary>
+    public Rectangle Picker(int count, int x, int canvasH)
+    {
+        int rowH = Math.Min(PickRowMax, (canvasH - TabH - Pad - 2 * PickInset) / count);
+        return new(Math.Clamp(x - PickW / 2, Pad, Bar.Width - PickW - Pad), TabH, PickW, rowH * count + 2 * PickInset);
+    }
+
+    public static Rectangle PickRow(Rectangle picker, int count, int i)
+    {
+        int rowH = (picker.Height - 2 * PickInset) / count;
+        return new(picker.X + PickInset, picker.Y + PickInset + i * rowH, picker.Width - 2 * PickInset, rowH);
+    }
+
+    /// <summary>Row under y, clamped to the list; -1 while the finger is still on the strip.</summary>
+    public static int PickAt(Rectangle picker, int count, int y) =>
+        y < picker.Y ? -1 : Math.Clamp((y - picker.Y - PickInset) / ((picker.Height - 2 * PickInset) / count), 0, count - 1);
 }
 
 public sealed class TodayLayout
 {
-    public const int BirthdayRowH = 34;
+    public const int BirthdayRowH = 34, BirthdayTop = TextTop + 28;
     // Second line of a stat card; the font's ink sits ~3 px below the draw point.
     public const int StatLine2 = TextTop + 24;
     public readonly Rectangle Coming, Birthdays;
@@ -100,12 +122,12 @@ public sealed class TodayLayout
         statH = roomy ? 84 : 80;
         statOrigin = TakeTop(ref area, statH, Pad).Location;
         // Birthdays: a label and two rows of two; Coming up gets everything else.
-        Birthdays = TakeBottom(ref area, TextTop + 26 + 2 * BirthdayRowH + 8, Pad);
+        Birthdays = TakeBottom(ref area, BirthdayTop + 2 * BirthdayRowH + 14, Pad);
         Coming = area;
-        EventTop = roomy ? 42 : 38;
-        EventStep = roomy ? 28 : 26;
+        EventTop = roomy ? 48 : 44;
+        EventStep = roomy ? 32 : 30;
         EventCount = (Coming.Height - EventTop - 10) / EventStep;
-        birthdayOrigin = new(Birthdays.X + TextInset, Birthdays.Y + TextTop + 26);
+        birthdayOrigin = new(Birthdays.X + TextInset, Birthdays.Y + BirthdayTop);
         birthdayW = (Birthdays.Width - 2 * TextInset - Pad) / 2;
     }
 
@@ -127,7 +149,7 @@ public sealed class SkillsLayout
 {
     public const int RowW = 376, LabelW = 108, IconX = 112, IconSize = 20, BarsX = 138, BarStep = 18, BlockGap = 12, SegH = 18,
         PortraitW = 128, PortraitH = 192, LeftW = 148, CounterW = 74, CCW = 102, CCH = 96;
-    public readonly Rectangle Card, Close, Portrait, Name, Title, Divider, CC, Mastery;
+    public readonly Rectangle Card, Close, Portrait, Name, Title, Divider, CC, Mastery, Profession;
     readonly Point rowOrigin, counterOrigin, houseOrigin;
     readonly int rowH, houseW;
 
@@ -146,6 +168,8 @@ public sealed class SkillsLayout
         counterOrigin = new(left.X, Title.Bottom + 4);
         rowOrigin = inner.Location;
         Divider = new(inner.X, Row(4).Bottom + 6, inner.Width, 4);
+        // A tapped profession covers everything under the skill rows.
+        Profession = new(inner.X, Divider.Y, inner.Width, Card.Bottom - Pad - Divider.Y);
         CC = new(inner.X, Divider.Bottom + 8, CCW, CCH);
         var right = new Rectangle(CC.Right + 12, CC.Y, inner.Right - CC.Right - 12, CCH);
         Mastery = TakeTop(ref right, 28, 12);
@@ -168,6 +192,14 @@ public sealed class SkillsLayout
         new(row.X + BarsX + i * BarStep + (i >= 5 ? BlockGap : 0), row.Y + (row.Height - SegH) / 2, i % 5 == 4 ? 28 : 16, SegH);
 
     /// <summary>Where the level number sits, right of the last block; digits grow leftwards from its right edge.</summary>
+    /// <summary>Touch target for the level-5 (tier 0) or level-10 (tier 1) block: the block widened to the row's height.</summary>
+    public static Rectangle ProfessionHit(Rectangle row, int tier)
+    {
+        var hit = Segment(row, tier * 5 + 4);
+        hit.Inflate(6, (row.Height - SegH) / 2);
+        return hit;
+    }
+
     public static Rectangle Level(Rectangle row) => new(row.Right - 30, row.Y + (row.Height - SegH) / 2, 30, SegH);
 }
 

@@ -11,6 +11,10 @@ namespace DualScreen;
 public partial class Panels
 {
     bool skillsOpen;
+    // Skill row * 2 + tier (0 = level 5, 1 = level 10) of the tapped profession block, or -1.
+    int professionPick = -1;
+    // Game skill ids in the page's row order: farming, mining, foraging, fishing, combat.
+    static readonly int[] RowSkill = { 0, 3, 2, 1, 4 };
     bool SkillsOpen => skillsOpen && Showing == Tab.Today;
 
     static readonly Rectangle CloseButton = new(337, 494, 12, 12), HouseIcon = new(653, 880, 10, 10), MasteryStar = new(457, 298, 11, 11),
@@ -22,12 +26,12 @@ public partial class Panels
         ("ccCraftsRoom", new(10, 22)), ("ccFishTank", new(10, 52)), ("ccPantry", new(40, 68)),
     };
 
-    static void AddSkillsKey(ref System.HashCode h)
+    void AddSkillsKey(ref System.HashCode h)
     {
         var player = Game1.player;
         h.Add(player.FarmingLevel); h.Add(player.MiningLevel); h.Add(player.ForagingLevel); h.Add(player.FishingLevel); h.Add(player.CombatLevel);
         h.Add(Game1.stats.Get("MasteryExp")); h.Add(player.houseUpgradeLevel.Value); h.Add(MineShaft.lowestLevelReached); h.Add(Utility.numStardropsFound());
-        h.Add(Game1.netWorldState.Value.GoldenWalnuts); h.Add(player.QiGems); h.Add(Game1.timeOfDay >= 1900);
+        h.Add(professionPick); h.Add(Game1.netWorldState.Value.GoldenWalnuts); h.Add(player.QiGems); h.Add(Game1.timeOfDay >= 1900);
         foreach (var (mail, _) in CCAreas) h.Add(Game1.MasterPlayer.hasOrWillReceiveMail(mail));
     }
 
@@ -91,6 +95,7 @@ public partial class Panels
             Number(b, level, SkillsLayout.Level(row), buff > 0 ? Color.LightGreen : Color.SandyBrown);
         }
 
+        if (professionPick >= 0) { DrawProfession(b, sk.Profession, professionPick); return; }
         b.Draw(Game1.staminaRect, sk.Divider, new Color(214, 143, 84));
         DrawCommunityCenter(b, sk.CC);
         DrawMastery(b, sk.Mastery);
@@ -111,6 +116,30 @@ public partial class Panels
         int stardrops = Utility.numStardropsFound();
         Icon(b, Game1.mouseCursors_1_6, new Rectangle(stardrops > 0 ? 399 : 421, 314, 12, 14), drops.X, drops.Y + 2, 2);
         if (stardrops > 0) Text(b, "x " + stardrops, new Vector2(drops.X + 30, drops.Y + 4), stardrops >= 7 ? new Color(160, 30, 235) : Ink);
+    }
+
+    /// <summary>Profession chosen at a level-5/10 block, or -1 if that level isn't reached yet.</summary>
+    static int ProfessionAt(int pick) =>
+        Game1.player.GetUnmodifiedSkillLevel(RowSkill[pick / 2]) >= (pick % 2 + 1) * 5 ? Game1.player.getProfessionForSkill(RowSkill[pick / 2], (pick % 2 + 1) * 5) : -1;
+
+    static void DrawProfession(SpriteBatch b, Rectangle area, int pick)
+    {
+        var lines = LevelUpMenu.getProfessionDescription(ProfessionAt(pick));
+        Card(b, area.X, area.Y, area.Width, area.Height);
+        int x = area.X + Layout.TextInset, width = area.Width - 2 * Layout.TextInset;
+        float y = area.Y + Layout.TextTop;
+        Text(b, $"{lines[0]} · {Farmer.getSkillDisplayNameFromIndex(RowSkill[pick / 2])} {(pick % 2 + 1) * 5}", new Vector2(x, y));
+        y += 32;
+        foreach (var line in lines.Skip(1)) Wrapped(b, line, x, ref y, width, Faint, 2);
+    }
+
+    void TapSkills(int x, int y)
+    {
+        var sk = L.Skills;
+        int pick = Enumerable.Range(0, 10).FirstOrDefault(p => SkillsLayout.ProfessionHit(sk.Row(p / 2), p % 2).Contains(x, y) && ProfessionAt(p) >= 0, -1);
+        if (pick >= 0) { professionPick = pick == professionPick ? -1 : pick; Game1.playSound("smallSelect"); }
+        else if (professionPick >= 0) professionPick = -1;
+        else if (sk.Close.Contains(x, y) || !sk.Card.Contains(x, y)) { skillsOpen = false; Game1.playSound("bigDeSelect"); }
     }
 
     static void DrawCommunityCenter(SpriteBatch b, Rectangle cc)

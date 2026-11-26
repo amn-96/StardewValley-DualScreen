@@ -73,6 +73,7 @@ public partial class Panels
         gridScroll = 0;
         infoItem = null;
         skillsOpen = false;
+        professionPick = -1;
         tab = t;
         config.LastTab = t.ToString();
         helper.WriteConfig(config);
@@ -110,7 +111,7 @@ public partial class Panels
     public int StateKey()
     {
         var h = new HashCode();
-        h.Add(Showing); h.Add(aimTile); h.Add(CanSkipEvent); h.Add(Game1.timeOfDay >= 1800); h.Add(tabScroll); h.Add(scrubbing); h.Add(scrubX); h.Add(gridScroll); h.Add(sellAmount); h.Add(sellPick); h.Add(storeIndex);
+        h.Add(Showing); h.Add(aimTile); h.Add(CanSkipEvent); h.Add(Game1.timeOfDay >= 1800); h.Add(tabScroll); h.Add(scrubbing); h.Add(scrubX); h.Add(scrubY); h.Add(gridScroll); h.Add(sellAmount); h.Add(sellPick); h.Add(storeIndex);
         h.Add(storePage); h.Add(infoItem); h.Add(skillsOpen); h.Add(infoSize); h.Add(numpadMax); h.Add(numpadText); h.Add(statusUntil > Game1.ticks); h.Add(Game1.player?.Money ?? 0);
         if (!Context.IsWorldReady) return h.ToHashCode();
         var items = Game1.player.Items;
@@ -207,11 +208,12 @@ public partial class Panels
     // Header strip scroll, in pixels; swiping the header moves it.
     int tabScroll, scrollStartX, scrollStartValue;
     bool scrollingTabs, headerTouch;
-    // Hold the strip still, then slide: the finger's x maps across every tab, and lifting opens the one under it.
+    // Hold the strip still and a list of every tab drops under the finger; slide down it, lift to open the one under it.
     const int ScrubHoldTicks = 15;
-    int headerDownTick, scrubX = -1;
+    int headerDownTick, scrubX, scrubY;
     bool scrubbing;
-    int ScrubTab => HeaderLayout.TabAt(scrubX, tabScroll);
+    Rectangle Picker => L.Header.Picker(Visible.Count, scrubX, ModEntry.H);
+    int ScrubTab => HeaderLayout.PickAt(Picker, Visible.Count, scrubY);
 
     int MaxTabScroll => L.Header.MaxScroll(Visible.Count);
 
@@ -225,15 +227,15 @@ public partial class Panels
         switch (action)
         {
             case Android.Views.MotionEventActions.Down when HeaderShown && y < TabH:
-                scrollStartX = scrubX = x; scrollStartValue = tabScroll; headerDownTick = Game1.ticks;
+                scrollStartX = scrubX = x; scrubY = y; scrollStartValue = tabScroll; headerDownTick = Game1.ticks;
                 headerTouch = true; scrollingTabs = scrubbing = false; dragFrom = -1; dragging = false;
                 break;
             case Android.Views.MotionEventActions.Move when scrubbing:
-                scrubX = Math.Clamp(x, 0, L.Header.Bar.Width - 1);
-                tabScroll = MaxTabScroll * scrubX / (L.Header.Bar.Width - 1);
+                scrubY = y;
+                if (ScrubTab >= 0) tabScroll = L.Header.ScrollTo(ScrubTab, Visible.Count);
                 break;
             case Android.Views.MotionEventActions.Up when scrubbing:
-                if (ScrubTab >= 0 && ScrubTab < Visible.Count && MenuLayout == null) Open(Visible[ScrubTab]);
+                if (ScrubTab >= 0 && MenuLayout == null) Open(Visible[ScrubTab]);
                 scrubbing = headerTouch = scrollingTabs = false;
                 break;
             case Android.Views.MotionEventActions.Move when headerTouch:
@@ -311,7 +313,7 @@ public partial class Panels
         if (numpadMax > 0) { TapNumpad(x, y); return; }
         if (SkillsOpen && !(HeaderShown && y < TabH))
         {
-            if (L.Skills.Close.Contains(x, y) || !L.Skills.Card.Contains(x, y)) { skillsOpen = false; Game1.playSound("bigDeSelect"); }
+            TapSkills(x, y);
             return;
         }
         if (InfoOpen && !(HeaderShown && y < TabH)) { infoItem = null; gridScroll = 0; return; }
@@ -322,7 +324,7 @@ public partial class Panels
             if (MenuLayout == null && i >= 0 && i < visible.Count) Open(visible[i]);
             return;
         }
-        if (Showing == Tab.Today && L.Today.Stat(1).Contains(x, y)) { skillsOpen = true; Game1.playSound("bigSelect"); }
+        if (Showing == Tab.Today && L.Today.Stat(1).Contains(x, y)) { skillsOpen = true; professionPick = -1; Game1.playSound("bigSelect"); }
         else if (Showing == Tab.Bag) TapBag(x, y);
         else if (Showing == Tab.Craft) TapCraft(x, y);
         else if (Showing == Tab.People) TapPeople(x, y);
@@ -446,7 +448,7 @@ public partial class Panels
         var visible = Visible;
         for (int i = 0; i < visible.Count; i++)
         {
-            bool on = scrubbing ? i == ScrubTab : visible[i] == shown;
+            bool on = scrubbing && ScrubTab >= 0 ? i == ScrubTab : visible[i] == shown;
             var tabRect = L.Header.Tab(i);
             int x = tabRect.X - tabScroll, y = on ? 6 : 2;
             var tint = on ? Color.White : visible[i] == Tab.Here && hereHasContent ? Color.Lerp(IdleTab, GlowTab, 0.5f * Pulse) : IdleTab;
@@ -466,6 +468,17 @@ public partial class Panels
                 b.Draw(Game1.staminaRect, new Rectangle(fx, 0, 1, TabH - 2), bg * (1f - k / 24f));
             }
             Icon(b, Game1.mouseCursors, side == 0 ? ArrowLeft : ArrowRight, side == 0 ? 2 : bar.Right - 26, 22, 2);
+        }
+
+        if (!scrubbing) return;
+        var picker = Picker;
+        Card(b, picker.X, picker.Y, picker.Width, picker.Height);
+        for (int i = 0; i < visible.Count; i++)
+        {
+            var row = HeaderLayout.PickRow(picker, visible.Count, i);
+            if (i == ScrubTab) b.Draw(Game1.staminaRect, row, GlowTab * 0.6f);
+            TabIcon(b, visible[i], row.X + 4, row.Center.Y - 16);
+            Text(b, Label(visible[i].ToString()), new Vector2(row.X + 44, row.Center.Y - 13), i == ScrubTab ? Ink : Faint);
         }
     }
 

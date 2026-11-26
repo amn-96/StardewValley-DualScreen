@@ -37,14 +37,18 @@ public class LayoutTests
         return new[]
         {
             new Screen("Header", new[] { l.Header.Bar }, new (Rectangle, Rectangle[])[0], Range(3, l.Header.Tab)),
+            new Screen("Tab picker", new[] { l.Header.Picker(TabCount, l.Canvas.Width, l.Canvas.Height) },
+                new[] { (l.Header.Picker(TabCount, 0, l.Canvas.Height), Range(TabCount, i => HeaderLayout.PickRow(l.Header.Picker(TabCount, 0, l.Canvas.Height), TabCount, i))) },
+                Range(TabCount, i => HeaderLayout.PickRow(l.Header.Picker(TabCount, 0, l.Canvas.Height), TabCount, i))),
             new Screen("Today",
                 new[] { today.Stat(0), today.Stat(1), today.Stat(2), today.Coming, today.Birthdays },
                 new[] { (today.Birthdays, Range(4, today.Birthday).ToArray()) },
                 new[] { today.Stat(1) }, UnderHeader: true),
             new Screen("Skills", new[] { skills.Card },
                 new[] { (skills.Card, new[] { skills.Portrait, skills.Name, skills.Title, skills.Divider, skills.CC, skills.Mastery, skills.Close }
-                    .Concat(Range(2, skills.Counter)).Concat(Range(5, skills.Row)).Concat(Range(3, skills.CounterCell)).ToArray()) },
-                new[] { skills.Close }, UnderHeader: true),
+                    .Concat(Range(2, skills.Counter)).Concat(Range(5, skills.Row)).Concat(Range(3, skills.CounterCell)).ToArray()),
+                    (skills.Card, new[] { skills.Profession }) },
+                new[] { skills.Close }.Concat(Range(10, p => SkillsLayout.ProfessionHit(skills.Row(p / 2), p % 2))).ToArray(), UnderHeader: true),
             new Screen("Gifts", new[] { l.Gifts.Held, l.Gifts.Nearest },
                 new[] { (l.Gifts.Held, Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)).Concat(Range(12, i => GiftsLayout.Head(new Point(l.Gifts.Content.X, l.Gifts.Content.Y + 34 + GiftsLayout.HeadsHeight(12) + 8), i))).ToArray()) },
                 Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)), UnderHeader: true),
