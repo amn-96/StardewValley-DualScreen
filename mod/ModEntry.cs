@@ -47,9 +47,9 @@ public class ModEntry : Mod
         diagnostics = panels.diagnostics = helper.ReadConfig<ModConfig>().Diagnostics;
         helper.Events.GameLoop.GameLaunched += (_, _) => OpenWindow();
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
-        helper.Events.GameLoop.DayStarted += (_, _) => FullCropCount();
-        // Picking a crop by hand isn't a tool swing, but it lands in the bag.
-        helper.Events.Player.InventoryChanged += (_, e) => { if (e.IsLocalPlayer) panels.OnInventoryChanged(e.Removed, e.QuantityChanged); };
+        helper.Events.GameLoop.DayStarted += (_, _) => panels.Crops.Invalidate();
+        // Picking a crop by hand isn't a tool swing, but it lands in the bag; planting takes a seed out of it.
+        helper.Events.Player.InventoryChanged += (_, e) => { if (e.IsLocalPlayer) panels.Crops.Invalidate(); };
     }
 
     void OpenWindow()
@@ -168,12 +168,6 @@ public class ModEntry : Mod
     bool diagnostics;
     long modBytes, modTicks;
 
-    void FullCropCount()
-    {
-        long t0 = Stopwatch.GetTimestamp();
-        panels.Crops.FullCount();
-        if (diagnostics) Monitor.Log($"Crop full count at day start: {(Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency:0.00} ms", LogLevel.Trace);
-    }
     int renders, keyChanges;
 
     void Update(UpdateTickedEventArgs e)

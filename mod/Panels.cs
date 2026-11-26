@@ -623,24 +623,9 @@ public partial class Panels
         _ => 2,
     };
 
-    // Crop counts are kept incrementally by CropTracker (full walk only at day start).
     public readonly CropTracker Crops = new();
     bool wasUsingTool;
     public bool diagnostics;
-
-    /// <summary>The bag changed: something picked (ready tiles) or planted (tiles around you).</summary>
-    public void OnInventoryChanged(IEnumerable<Item> removed, IEnumerable<StardewModdingAPI.Events.ItemStackSizeChange> sizes)
-    {
-        if (!Context.IsWorldReady) return;
-        Crops.Recheck();
-        bool planted = removed.Any(i => i.Category == SObject.SeedsCategory)
-            || sizes.Any(c => c.Item.Category == SObject.SeedsCategory && c.NewSize < c.OldSize);
-        if (!planted) return;
-        var me = Game1.player.Tile;
-        var near = new List<Vector2> { Game1.currentCursorTile, Game1.player.GetToolLocation() / 64f };
-        for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) near.Add(me + new Vector2(dx, dy));
-        Crops.CheckAround(Game1.currentLocation, near.Select(v => new Vector2((int)v.X, (int)v.Y)));
-    }
 
     IEnumerable<(Action<SpriteBatch, int, int> icon, string line)> Events()
     {
@@ -2469,7 +2454,7 @@ public partial class Panels
         {
             // A swing just finished (watering can, scythe, hoe): re-check only the dry and ready tiles.
             bool using_ = Game1.player.UsingTool;
-            if (wasUsingTool && !using_) Crops.Recheck();
+            if (wasUsingTool && !using_) Crops.Invalidate();
             wasUsingTool = using_;
             if (Game1.ticks % 30 == 0) RefreshHereContent();
         }
