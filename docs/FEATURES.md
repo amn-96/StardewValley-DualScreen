@@ -10,7 +10,11 @@ Everything the bottom screen does, tab by tab. Back to the [README](../README.md
 ## Today
 
 What you'd otherwise check the TV and the calendar for each morning: luck, tomorrow's weather, the
-traveling cart and festivals, and this week's birthdays. (Crops moved to Here.)
+traveling cart and festivals, and this week's birthdays. (Crops moved to Here.) The middle card shows
+your farmer with your title and name; tap it for your skills: the game's Skills page redrawn here (skill
+levels with buff colouring, Community Center stars, house level, Skull Cavern depth, stardrops, mastery,
+and golden walnut and Qi gem counts when you have any). It never opens a menu on the top screen. Tap
+the X, outside the card, or any tab to close it.
 
 ![Today tab](screenshots/today.png)
 
