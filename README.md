@@ -107,6 +107,11 @@ adb push mod/bin/Release/net10.0/DualScreen.dll mod/manifest.json /sdcard/Starde
 
 This mod stands on other people's work. Thank you to:
 
+**Where it started**
+- **[Hung (Eggie) Do](https://github.com/hung-eggie-do-covergo)** for the original
+  [stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen),
+  which this repository is a fork of.
+
 **What it runs on**
 - **[ConcernedApe](https://www.stardewvalley.net/)** for Stardew Valley. Every sprite on the bottom
   screen is drawn live from your own copy of the game; none of the game's art or code is in this
