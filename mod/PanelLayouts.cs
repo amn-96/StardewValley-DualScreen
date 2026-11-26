@@ -80,6 +80,8 @@ public sealed class HeaderLayout
 public sealed class TodayLayout
 {
     public readonly Rectangle Coming, Birthdays;
+    // Second line of a stat card; the font's ink sits ~3 px below the draw point.
+    public const int StatLine2 = TextTop + 24;
     public readonly int EventTop, EventStep, NameDy, WhenDy;
     readonly Point statOrigin;
     readonly int statW, statH, portraitTop;
@@ -90,15 +92,15 @@ public sealed class TodayLayout
         bool roomy = area.Height >= RoomyPageH;
         area.Height -= Pad;
         statW = (area.Width - 2 * Pad) / 3;
-        statH = roomy ? 76 : 72;
+        statH = roomy ? 84 : 80;
         statOrigin = TakeTop(ref area, statH, Pad).Location;
-        Coming = TakeTop(ref area, roomy ? 136 : 126, Pad);
+        Coming = TakeTop(ref area, roomy ? 132 : 120, Pad);
         Birthdays = area;
         EventTop = roomy ? 42 : 38;
-        EventStep = roomy ? 30 : 26;
-        portraitTop = roomy ? 46 : 42;
-        NameDy = 4;
-        WhenDy = NameDy + 24;
+        EventStep = roomy ? 28 : 24;
+        portraitTop = roomy ? 46 : 40;
+        NameDy = 2;
+        WhenDy = NameDy + 22;
     }
 
     /// <summary>Luck, tomorrow's weather, crops.</summary>

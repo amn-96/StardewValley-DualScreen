@@ -519,17 +519,17 @@ public class Panels
         Card(b, luck.X, luck.Y, luck.Width, luck.Height);
         Icon(b, Game1.mouseCursors, Dice, luck.X + 14, luck.Y + 16, 4);
         Text(b, "Luck", new Vector2(luck.X + 62, luck.Y + Layout.TextTop), Faint);
-        Text(b, Luck(Game1.player.DailyLuck), new Vector2(luck.X + 62, luck.Y + Layout.TextTop + 26), LuckColor(Game1.player.DailyLuck));
+        Text(b, Luck(Game1.player.DailyLuck), new Vector2(luck.X + 62, luck.Y + TodayLayout.StatLine2), LuckColor(Game1.player.DailyLuck));
 
         var tomorrow = today.Stat(1);
         Card(b, tomorrow.X, tomorrow.Y, tomorrow.Width, tomorrow.Height);
         WeatherIcon(b, TomorrowIcon(Game1.weatherForTomorrow), tomorrow.X + 12, tomorrow.Y + 22, 3);
         Text(b, "Tomorrow", new Vector2(tomorrow.X + 58, tomorrow.Y + Layout.TextTop), Faint);
-        Text(b, Weather(Game1.weatherForTomorrow), new Vector2(tomorrow.X + 58, tomorrow.Y + Layout.TextTop + 26));
+        Text(b, Weather(Game1.weatherForTomorrow), new Vector2(tomorrow.X + 58, tomorrow.Y + TodayLayout.StatLine2));
 
         var crops = today.Stat(2);
         Card(b, crops.X, crops.Y, crops.Width, crops.Height);
-        int ready = Crops.Ready, dry = Crops.Dry, secondRow = crops.Y + Layout.TextTop + 26;
+        int ready = Crops.Ready, dry = Crops.Dry, secondRow = crops.Y + TodayLayout.StatLine2;
         var readyItem = Crops.ReadyItem;
         Item(b, readyItem ?? (parsnip ??= ItemRegistry.Create("(O)24")), crops.X + 12, crops.Y + Layout.TextTop, 32, readyItem == null ? 0.35f : 1f);
         Text(b, ready > 0 ? $"{ready} ready" : "None ready", new Vector2(crops.X + 50, crops.Y + Layout.TextTop), ready > 0 ? Color.DarkGreen : Faint);
