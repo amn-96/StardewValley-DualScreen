@@ -21,8 +21,9 @@ namespace DualScreen;
 /// SpriteBatch, copies the pixels into an Android ImageView, and routes touches back.</summary>
 public class ModEntry : Mod
 {
-    // Half the bottom display (1240x1080); shown at 2x with no filtering so pixel art stays crisp.
-    public const int W = 620, H = 540;
+    // Half the bottom display's real size (Thor 1240x1080 -> 620x540, Duo 1280x960 -> 640x480), set when the
+    // window opens; shown at 2x with no filtering so pixel art stays crisp.
+    public static int W, H;
 
     Activity activity;
     Presentation window;
@@ -30,7 +31,7 @@ public class ModEntry : Mod
     readonly RenderTarget2D[] targets = new RenderTarget2D[2];
     SpriteBatch batch;
     Panels panels;
-    readonly byte[][] bytes = { new byte[W * H * 4], new byte[W * H * 4] };
+    byte[][] bytes;
     readonly Bitmap[] bitmaps = new Bitmap[2];
     readonly BitmapDrawable[] drawables = new BitmapDrawable[2];
     readonly Java.Nio.ByteBuffer[] pixels = new Java.Nio.ByteBuffer[2];
@@ -63,6 +64,14 @@ public class ModEntry : Mod
                 var dm = (DisplayManager)activity.GetSystemService(Android.Content.Context.DisplayService);
                 var displays = dm.GetDisplays(DisplayManager.DisplayCategoryPresentation);
                 if (displays.Length == 0) { Monitor.Log("No second screen found.", LogLevel.Warn); return; }
+
+                var displaySize = new Point();
+                displays[0].GetRealSize(displaySize);
+                W = displaySize.X / 2;
+                H = displaySize.Y / 2;
+                bytes = new[] { new byte[W * H * 4], new byte[W * H * 4] };
+                panels.Resize(W, H);
+                Monitor.Log($"Bottom screen {displaySize.X}x{displaySize.Y}: drawing a {W}x{H} canvas.", LogLevel.Info);
 
                 // Before the view exists: Render posts to these as soon as it sees the view.
                 ui = new Android.OS.Handler(Android.OS.Looper.MainLooper!);

@@ -5,3 +5,6 @@ obj/
 
 # Private working notes (device IP, local paths).
 BRIEF.md
+
+# Local build artifact.
+ThorDualScreen.zip

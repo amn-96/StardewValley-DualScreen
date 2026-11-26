@@ -1,0 +1,435 @@
+using System;
+using Microsoft.Xna.Framework;
+using static DualScreen.Layout;
+
+namespace DualScreen;
+
+// Every rect is in screen coordinates of the (w, h) canvas. The 620x540 values are the Thor baseline;
+// "compact" variants kick in when the page is shorter than that (the Duo's 640x480).
+
+/// <summary>All panel layouts for one canvas size, built once.</summary>
+public sealed class Layouts
+{
+    public readonly Rectangle Canvas, Page, Takeover;
+    public readonly HeaderLayout Header;
+    public readonly TodayLayout Today;
+    public readonly GiftsLayout Gifts;
+    public readonly PeopleLayout People;
+    public readonly CraftLayout Craft;
+    public readonly TabSettingsLayout TabSettings;
+    public readonly BagLayout Bag;
+    public readonly StorageLayout Storage;
+    public readonly ShopLayout Shop;
+    public readonly BundleLayout Bundle;
+    public readonly NumpadLayout Numpad;
+    public readonly FinaleLayout Finale;
+    public readonly TitleLayout Title;
+    public readonly LogoLayout Logo;
+    public readonly ChoiceLayout Choice;
+    public readonly AimLayout Aim;
+
+    public Layouts(int w, int h, int tabSettingRows, int saveSlots)
+    {
+        Canvas = new(0, 0, w, h);
+        Page = Layout.Page(w, h);
+        Takeover = Layout.Takeover(w, h);
+        Header = new(w);
+        Today = new(w, h);
+        Gifts = new(w, h);
+        People = new(w, h);
+        Craft = new(w, h);
+        TabSettings = new(w, h, tabSettingRows);
+        Bag = new(w, h);
+        Storage = new(w, h);
+        Shop = new(w, h);
+        Bundle = new(w, h);
+        Numpad = new(w);
+        Finale = new(w);
+        Title = new(w, h, saveSlots);
+        Logo = new(w);
+        Choice = new(w, h);
+        Aim = new(w, h);
+    }
+}
+
+public static class Grids
+{
+    /// <summary>Where a 12-column slot grid starts in a card: centred, <paramref name="top"/> below the card's top.</summary>
+    public static Point Origin(Rectangle card, int top) => new(CenterIn(card, Cols * SlotW, 0).X, card.Y + top);
+
+    /// <summary>The scrolling recipe/shop window inside its card, lined up with the slot grids.</summary>
+    public static Rectangle RecipeView(Rectangle card, int rows) =>
+        new(Origin(card, 10).X, card.Y + 10, RecipeCols * RecipeStep, rows * RecipeStep);
+}
+
+public sealed class HeaderLayout
+{
+    public const int TabW = 140, TabGap = 4;
+    public readonly Rectangle Bar;
+
+    public HeaderLayout(int w) => Bar = new(0, 0, w, TabH);
+
+    /// <summary>Tab i unscrolled and not open.</summary>
+    public Rectangle Tab(int i) => new(TabGap + i * (TabW + TabGap), 2, TabW, TabH - 6);
+
+    public static int TabAt(int x, int scroll) => (x + scroll - TabGap) / (TabW + TabGap);
+
+    public int MaxScroll(int count) => Math.Max(0, TabGap + count * (TabW + TabGap) - Bar.Width);
+}
+
+public sealed class TodayLayout
+{
+    public readonly Rectangle Coming, Birthdays;
+    public readonly int EventTop, EventStep, NameDy, WhenDy;
+    readonly Point statOrigin;
+    readonly int statW, statH, portraitTop;
+
+    public TodayLayout(int w, int h)
+    {
+        var area = Page(w, h);
+        bool roomy = area.Height >= RoomyPageH;
+        area.Height -= Pad;
+        statW = (area.Width - 2 * Pad) / 3;
+        statH = roomy ? 76 : 72;
+        statOrigin = TakeTop(ref area, statH, Pad).Location;
+        Coming = TakeTop(ref area, roomy ? 136 : 126, Pad);
+        Birthdays = area;
+        EventTop = roomy ? 42 : 38;
+        EventStep = roomy ? 30 : 26;
+        portraitTop = roomy ? 46 : 42;
+        NameDy = 4;
+        WhenDy = NameDy + 24;
+    }
+
+    /// <summary>Luck, tomorrow's weather, crops.</summary>
+    public Rectangle Stat(int i) => Cell(statOrigin, 3, i, statW, statH, Pad);
+
+    public Rectangle Portrait(int i) => new(Birthdays.X + TextInset + i * 148, Birthdays.Y + portraitTop, 72, 72);
+
+    /// <summary>The gift / checkmark beside a birthday's portrait.</summary>
+    public Rectangle Mark(int i)
+    {
+        var portrait = Portrait(i);
+        return new(portrait.Right + 6, portrait.Y, 28, 28);
+    }
+}
+
+public sealed class GiftsLayout
+{
+    public readonly Rectangle Held, Nearest;
+    public readonly Point VillagerAt;
+    public readonly int BundleLines;
+
+    public GiftsLayout(int w, int h)
+    {
+        var area = Page(w, h);
+        BundleLines = area.Height >= RoomyPageH ? 5 : 3;
+        area.Height -= Pad;
+        Held = TakeLeft(ref area, 296, 12);
+        Nearest = area;
+        VillagerAt = new(Nearest.X + 14, Nearest.Y + 12);
+    }
+}
+
+public sealed class PeopleLayout
+{
+    public const int RowH = 48;
+    public readonly Rectangle ListCard, List, Detail, MapTab, GiftsTab, Map, Villager;
+
+    public PeopleLayout(int w, int h)
+    {
+        var area = Page(w, h);
+        ListCard = TakeLeft(ref area, 236, Pad);
+        Detail = area;
+        List = new(ListCard.X + 6, ListCard.Y + 8, ListCard.Width - 12, ListCard.Height - 16);
+        var tabs = new Point(Detail.X + 10, Detail.Y + 8);
+        MapTab = Cell(tabs, 2, 0, 168, 52, 6);
+        GiftsTab = Cell(tabs, 2, 1, 168, 52, 6);
+        var below = new Rectangle(Detail.X + 12, MapTab.Bottom + 10, Detail.Width - 24, Detail.Bottom - MapTab.Bottom - 22);
+        Villager = TakeBottom(ref below, 76);
+        Map = below;
+    }
+
+    public Rectangle Row(int i, int scroll) => new(List.X, List.Y + i * RowH - scroll, List.Width, RowH - 4);
+}
+
+public sealed class CraftLayout
+{
+    public readonly Rectangle GridCard, Grid, Detail, CraftButton;
+    readonly Point ingredients;
+
+    public CraftLayout(int w, int h)
+    {
+        var area = Page(w, h);
+        GridCard = TakeTop(ref area, 3 * RecipeStep + 22, Pad);
+        Grid = Grids.RecipeView(GridCard, 3);
+        Detail = area;
+        CraftButton = new(Detail.Right - 16 - 152, Detail.Bottom - 72, 152, 60);
+        ingredients = new(Detail.X + 16, Detail.Y + 94);
+    }
+
+    /// <summary>Icon and have/need count, 3 per row so the last row clears the Craft button.</summary>
+    public Rectangle Ingredient(int k) => Cell(ingredients, 3, k, 140, 32, 6, 14);
+}
+
+public sealed class TabSettingsLayout
+{
+    readonly Rectangle page;
+    readonly int step;
+
+    public TabSettingsLayout(int w, int h, int rows)
+    {
+        page = Page(w, h);
+        step = Math.Min(76, page.Height / rows);
+    }
+
+    public Rectangle Row(int i) => new(page.X, page.Y + i * step, page.Width, step - 6);
+
+    public Rectangle Down(int i)
+    {
+        var row = Row(i);
+        return new(row.Right - 92, row.Y, 84, row.Height);
+    }
+
+    public Rectangle Up(int i)
+    {
+        var down = Down(i);
+        return new(down.X - 90, down.Y, 84, down.Height);
+    }
+
+    public Rectangle Show(int i)
+    {
+        var up = Up(i);
+        return new(up.X - 130, up.Y, 120, up.Height);
+    }
+}
+
+public sealed class BagLayout
+{
+    public readonly Rectangle Slots, Stack, Held, Trash;
+    public readonly int DescLines;
+    readonly Point hotbar, backpack;
+    readonly int slotH;
+
+    public BagLayout(int w, int h)
+    {
+        var area = Page(w, h);
+        bool roomy = area.Height >= RoomyPageH;
+        slotH = roomy ? 60 : 52;
+        Slots = TakeTop(ref area, 24 + 3 * slotH, Pad);
+        Stack = TakeTop(ref area, roomy ? 76 : 64, Pad);
+        Held = area;
+        DescLines = roomy ? 3 : 2;
+        int x = Grids.Origin(Slots, 8).X;
+        hotbar = new(x, Slots.Y + 8);
+        backpack = new(x, hotbar.Y + slotH + 8);
+        int trash = roomy ? 180 : 150;
+        Trash = CenterIn(new Rectangle(0, Slots.Bottom + 18, w, trash), trash, trash);
+    }
+
+    public Rectangle Slot(int i) => i < Cols
+        ? Cell(hotbar, Cols, i, SlotW, slotH)
+        : Cell(backpack, Cols, i - Cols, SlotW, slotH);
+}
+
+/// <summary>Amount picker (- / + / Max and a button) in the right of a card, from a top edge; item on its left.</summary>
+public sealed class PickerLayout
+{
+    public readonly Rectangle Region, Icon, Minus, Amount, Plus, Max, Button;
+    public readonly int TextX;
+
+    public PickerLayout(Rectangle card, int top)
+    {
+        Region = new(card.Right - 322, top, 320, 130);
+        Icon = new(card.X + 14, top + 12, 64, 64);
+        TextX = card.X + 90;
+        Minus = new(Region.X + 6, top + 8, 56, 52);
+        Amount = new(Region.X + 66, top + 8, 76, 52);
+        Plus = new(Region.X + 146, top + 8, 56, 52);
+        Max = new(Region.X + 210, top + 8, 100, 52);
+        Button = new(Region.X + 6, top + 66, 304, 58);
+    }
+}
+
+/// <summary>Chest, shipping bin, geodes and other menus with your bag: two cards and a button row.</summary>
+public sealed class StorageLayout
+{
+    public const int SlotH = 52, PageSize = 36;
+    public readonly Rectangle Chest, Bag, Actions, Fill, Organize, Prev, Next, Minus, Amount, Plus, Max, Trash;
+    public readonly PickerLayout BinPicker;
+
+    public StorageLayout(int w, int h)
+    {
+        var area = Takeover(w, h);
+        Chest = TakeTop(ref area, 202, 4);
+        Bag = TakeTop(ref area, 204, 4);
+        Actions = TakeTop(ref area, 56);
+        var buttons = Actions;
+        Fill = TakeLeft(ref buttons, (Actions.Width - Pad) / 2, Pad);
+        Organize = buttons;
+        // Taller than the arrows drawn in them, to be easy to hit; they reach above the card edge.
+        Next = new(Chest.Right - 52, Chest.Y - 4, 40, 40);
+        Prev = new(Next.X - 60, Next.Y, 40, 40);
+        // The button row turns into the amount picker for a long-pressed slot; Organize becomes its Go button.
+        Minus = new(Fill.X + 60, Fill.Y + 2, 48, 52);
+        Amount = new(Fill.X + 110, Fill.Y + 2, 52, 52);
+        Plus = new(Fill.X + 164, Fill.Y + 2, 48, 52);
+        Max = new(Fill.Right - 80, Fill.Y + 2, 80, 52);
+        Trash = CenterIn(new Rectangle(0, Chest.Bottom + 20, w, 180), 180, 180);
+        BinPicker = new(Chest, Chest.Y + 34);
+    }
+
+    public Rectangle ChestSlot(int i) => Cell(Grids.Origin(Chest, 36), Cols, i, SlotW, SlotH);
+
+    public Rectangle BagSlot(int i) => Cell(Grids.Origin(Bag, 36), Cols, i, SlotW, SlotH);
+}
+
+public sealed class ShopLayout
+{
+    public const int Rows = 3;
+    public readonly Rectangle GridCard, Grid, Info, InfoTap, Bag, RowPrev, RowNext;
+    public readonly PickerLayout Picker;
+    readonly Point buyOrigin;
+
+    public ShopLayout(int w, int h)
+    {
+        var area = Takeover(w, h);
+        GridCard = TakeTop(ref area, 196, Pad);
+        Info = TakeTop(ref area, 132, Pad);
+        Bag = TakeTop(ref area, 126);
+        Grid = Grids.RecipeView(GridCard, Rows);
+        InfoTap = new(Info.X, Info.Y, 260, Info.Height);
+        Picker = new(Info, Info.Y);
+        buyOrigin = new(Info.Right - 10 - 330, Info.Y + 68);
+        // Taller than the arrows drawn in them, to be easy to hit; they reach above the card edge.
+        RowNext = new(Bag.Right - 72, Bag.Y - 6, 60, 40);
+        RowPrev = new(RowNext.X - 80, RowNext.Y, 60, 40);
+    }
+
+    /// <summary>Buy 1 / 5 / 25.</summary>
+    public Rectangle Buy(int i) => Cell(buyOrigin, 3, i, 106, 56, 6);
+
+    public Rectangle BagSlot(int c) => Cell(Grids.Origin(Bag, 34), Cols, c, SlotW, 58);
+}
+
+public sealed class BundleLayout
+{
+    public readonly Rectangle Top, Bag, Back;
+    public readonly Point PickTitle;
+    readonly Point roomOrigin, ingredientOrigin;
+    readonly int roomCardW;
+
+    public BundleLayout(int w, int h)
+    {
+        var area = Takeover(w, h);
+        PickTitle = new(area.X + 14, area.Y + 6);
+        roomOrigin = new(area.X, area.Y + 40);
+        roomCardW = (area.Width - Pad) / 2;
+        Top = TakeTop(ref area, 202, 4);
+        Bag = TakeTop(ref area, 202);
+        var backRow = TakeTop(ref area, 62);
+        Back = TakeLeft(ref backRow, 200);
+        ingredientOrigin = new(Top.X + 14, Top.Y + 38);
+    }
+
+    /// <summary>The room overview: up to 10 bundles, two across.</summary>
+    public Rectangle Room(int i) => Cell(roomOrigin, 2, i, roomCardW, 66, Pad, 6);
+
+    public Rectangle Ingredient(int i) => Cell(ingredientOrigin, 10, i, 54, 54, 4, 18);
+
+    public Rectangle BagSlot(int i) => Cell(Grids.Origin(Bag, 36), Cols, i, SlotW, StorageLayout.SlotH);
+}
+
+public sealed class NumpadLayout
+{
+    public readonly Rectangle Card, Field;
+    readonly Point keys;
+
+    public NumpadLayout(int w)
+    {
+        Card = new((w - 308) / 2, 24, 308, 444);
+        Field = new(Card.X + 16, Card.Y + 16, 280, 64);
+        keys = new(Card.X + 16, Card.Y + 96);
+    }
+
+    public Rectangle Key(int i) => Cell(keys, 3, i, 88, 76, 8, 8);
+}
+
+/// <summary>End of day and level up: one big button, and the level-up profession choices.</summary>
+public sealed class FinaleLayout
+{
+    public readonly Rectangle Continue, Total;
+    readonly Point professions;
+
+    public FinaleLayout(int w)
+    {
+        Continue = CenterIn(new Rectangle(0, 328, w, 110), 400, 110);
+        Total = CenterIn(new Rectangle(0, 150, w, 104), 512, 104);
+        professions = new((w - 580) / 2, 278);
+    }
+
+    public Rectangle Profession(int k) => Cell(professions, 2, k, 280, 180, 20);
+}
+
+/// <summary>Title screen buttons and the save list. Slots shrink (up to 96 px) so the Back row fits the bottom.</summary>
+public sealed class TitleLayout
+{
+    public readonly Rectangle Back, SaveUp, SaveDown, Notice;
+    readonly Point buttonOrigin, slotOrigin;
+    readonly int slotW, slotH;
+
+    public TitleLayout(int w, int h, int saveSlots)
+    {
+        buttonOrigin = CenterIn(new Rectangle(0, 0, w, h), 456, 360).Location;
+        var area = new Rectangle(Pad, 16, w - 2 * Pad, h - 16 - 12);
+        var bottomRow = TakeBottom(ref area, 76, Pad);
+        Back = TakeLeft(ref bottomRow, 200);
+        SaveDown = TakeRight(ref bottomRow, 44, 4);
+        SaveUp = TakeRight(ref bottomRow, 44);
+        slotOrigin = area.Location;
+        slotW = area.Width;
+        slotH = Math.Min(96, (area.Height - (saveSlots - 1) * Pad) / saveSlots);
+        Notice = CenterIn(new Rectangle(0, 200, w, 80), 400, 80);
+    }
+
+    /// <summary>The 2x2 grid of title buttons.</summary>
+    public Rectangle Button(int i) => Cell(buttonOrigin, 2, i, 222, 174, 12, 12);
+
+    public Rectangle SaveSlot(int k) => Cell(slotOrigin, 1, k, slotW, slotH, 0, Pad);
+}
+
+/// <summary>Cutscene and loading screens: the logo and a big Skip sign under it.</summary>
+public sealed class LogoLayout
+{
+    public readonly Rectangle Image, Skip;
+
+    public LogoLayout(int w)
+    {
+        Image = CenterIn(new Rectangle(0, 40, w, 187), 398, 187);
+        Skip = CenterIn(new Rectangle(0, 320, w, 120), 176, 120);
+    }
+}
+
+/// <summary>The dialogue box's content box: room around it for the frame's 44 px left and 28-32 px other borders.</summary>
+public sealed class ChoiceLayout
+{
+    public readonly Rectangle Box;
+
+    public ChoiceLayout(int w, int h) => Box = new(48, 36, w - 48 - 32, h - 36 - 40);
+}
+
+public sealed class AimLayout
+{
+    public readonly Rectangle Map, Bar, Rotate;
+    readonly Point slotOrigin;
+
+    public AimLayout(int w, int h)
+    {
+        Bar = new(Pad, h - 64, w - 2 * Pad, 64);
+        Map = new(0, TabH, w, Bar.Y - TabH);
+        Rotate = new(w - Pad - 156, Bar.Y - 70, 156, 64);
+        slotOrigin = Grids.Origin(Bar, 8);
+    }
+
+    public Rectangle Slot(int c) => Cell(slotOrigin, Cols, c, SlotW, 52);
+}
