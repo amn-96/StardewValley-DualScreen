@@ -144,7 +144,7 @@ public sealed class GiftsLayout
 
 public sealed class HereLayout
 {
-    public const int RowH = 36, HeaderH = 30, HeartsW = 88, SectionGap = 8, IconW = 40, ColW = 64, FishCell = 44, FishGap = 4;
+    public const int RowH = 36, HeaderH = 30, HeartsW = 88, SectionGap = 8, IconW = 40, ColW = 72, FishCell = 44, FishGap = 4;
     public readonly Rectangle Card, View;
     public readonly int FishCols;
 

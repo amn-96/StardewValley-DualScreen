@@ -141,7 +141,8 @@ public partial class Panels
         return y + HereLayout.RowH + HereLayout.SectionGap;
     }
 
-    static readonly string[] CropCols = { "Total", "Ready", "Dry", "Next", "Dead" }, TreeCols = { "Total", "Fruit", "Young", "Days" };
+    // The empty fifth tree column keeps both tables on one grid, so Total sits under Total.
+    static readonly string[] CropCols = { "Total", "Ready", "Dry", "Next", "Dead" }, TreeCols = { "Total", "Fruit", "Young", "Days", "" };
 
     /// <summary>Monster Slayer goals that one of the monsters in this location counts toward.</summary>
     static List<KeyValuePair<string, MonsterSlayerQuestData>> SlayerGoalsHere()
