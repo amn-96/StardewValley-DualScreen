@@ -1,5 +1,7 @@
 # Features
 
+Screenshots below are from the AYN Thor. Retroid Pocket Duo shots, in light and dark, are in [screenshots/duo](screenshots/duo).
+
 Everything the bottom screen does, tab by tab. Back to the [README](../README.md).
 
 > [!TIP]

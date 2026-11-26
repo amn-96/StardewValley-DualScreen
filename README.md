@@ -1,16 +1,57 @@
-# Thor Dual Screen
+# Dual Screen for Stardew Valley (Thor + Retroid Pocket Duo)
 
-A free SMAPI mod that turns the AYN Thor's second screen into a touch companion for Stardew Valley
-running in [Cinderbox](https://github.com/Ekyso/Cinderbox).
+A free SMAPI mod that turns a dual-screen Android handheld's second screen into a touch companion
+for Stardew Valley running in [Cinderbox](https://github.com/Ekyso/Cinderbox).
 
-![Title screen: the logo on top, the menu on the bottom](docs/screenshots/title.png)
+> [!NOTE]
+> **This is a fork.** It's based on [Hung (Eggie) Do's
+> stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen),
+> which was made for the AYN Thor. This fork adds the Retroid Pocket Duo, a layout that sizes
+> itself to the screen, a Here tab, a Skills overlay, a dark mode and OLED burn-in protection.
+> See [Changes in this fork](#changes-in-this-fork). The original project is GPL-3.0, and so is
+> this fork.
+
+| Retroid Pocket Duo (light) | Retroid Pocket Duo (dark) | AYN Thor (original) |
+|---|---|---|
+| <img src="docs/screenshots/duo/today-light.png" alt="Today, light"> | <img src="docs/screenshots/duo/today-dark.png" alt="Today, dark"> | <img src="docs/screenshots/title.png" alt="Title screen on the Thor"> |
 
 > [!CAUTION]
-> **This repository is the only official place to get this mod, and it's free.** If you paid for it,
-> ask for a refund. If you downloaded it anywhere else, it may have been changed: get it from the
-> [releases page](../../releases) instead, and point your friends here too.
+> **This mod is free.** If you paid for it, ask for a refund. Get this fork from its
+> [releases page](../../releases) and the original from
+> [upstream](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen). Builds from
+> anywhere else may have been changed.
+
+## Changes in this fork
+
+Changed from upstream starting November 2026. The full list is in the [changelog](CHANGELOG.md).
+
+- **Retroid Pocket Duo support.** The layout used to be hard-coded for the Thor. It's now worked
+  out from the bottom screen's size, so the Thor (620×540) and the Duo (640×480) both fill
+  their screens.
+- **Here tab.** Context for wherever you're standing: fish biting now, villagers present, animals
+  (petted, fed, hay), crop and fruit-tree tables, Monster Slayer goals, and which shops are open.
+- **Today.** A player card that opens a Skills overlay; tap a profession box to read it.
+- **Items** (renamed from Gifts). Collection flags, crop plans for seeds, and tap-to-select heads.
+- **Tab picker.** Hold the tab strip and slide down a list of every tab.
+- **Dark mode.** Auto (follows Android), Light or Dark, from the Tabs page.
+- **OLED care.** The picture shifts a pixel every two minutes, dims after two idle minutes and
+  goes dark after ten.
+
+### Retroid Pocket Duo screenshots
+
+| **Today** | **Skills** | **Here: farm** | **Here: coop** |
+|---|---|---|---|
+| <img src="docs/screenshots/duo/today-light.png" alt="Today"> | <img src="docs/screenshots/duo/skills-profession-light.png" alt="Skills with a profession"> | <img src="docs/screenshots/duo/here-farm-light.png" alt="Here on the farm"> | <img src="docs/screenshots/duo/here-coop-light.png" alt="Here in a coop"> |
+| **Here: river** | **Items** | **People** | **Tab picker** |
+| <img src="docs/screenshots/duo/here-fish-light.png" alt="Here by the river"> | <img src="docs/screenshots/duo/items-light.png" alt="Items"> | <img src="docs/screenshots/duo/people-light.png" alt="People"> | <img src="docs/screenshots/duo/picker-light.png" alt="Tab picker"> |
+| **Dark: Today** | **Dark: Here** | **Dark: shop** | **Dark: tabs** |
+| <img src="docs/screenshots/duo/today-dark.png" alt="Today, dark"> | <img src="docs/screenshots/duo/here-fish-dark.png" alt="Here, dark"> | <img src="docs/screenshots/duo/shop-dark.png" alt="Shop, dark"> | <img src="docs/screenshots/duo/tabs-dark.png" alt="Tabs, dark"> |
+
+Every Duo shot comes in light and dark: [docs/screenshots/duo](docs/screenshots/duo).
 
 ## Why this exists
+
+*From the original project, which this fork shares:*
 
 A few dual-screen projects for handhelds have appeared recently that put basic features behind a
 paywall or ship closed builds, often quickly assembled and hard to inspect. I think a mod that
@@ -26,11 +67,13 @@ So this one is, and always will be:
 > open too.
 
 > [!IMPORTANT]
-> **Built with AI.** This mod was written with heavy help from an AI coding assistant (Claude),
-> directed, tested and reviewed on real hardware by me. I'd rather say so up front than leave you
-> to guess.
+> **Built with AI.** Both the original and this fork were written with heavy help from an AI coding
+> assistant (Claude), directed, tested and reviewed on real hardware by their authors. The fork's
+> changes were tested on a Retroid Pocket Duo only.
 
 ## What it adds
+
+*The original Thor screenshots, which still apply to the Thor:*
 
 > [!TIP]
 > **It adds, it never duplicates.** Every feature either gives you something the game doesn't, or
@@ -57,13 +100,14 @@ Every menu goes through the game's own code, so prices, rules and sounds are exa
   money.
 - **Nothing that changes the game.** No free items, money or skips. It only saves you a trip to the
   wiki or a walk around town: gift tastes, where people are, what a recipe needs.
-- **No keep-awake.** The panel hides when the Thor sleeps and never holds the screen on.
+- **No keep-awake.** The panel hides when the device sleeps and never holds the screen on.
 - **Your controller stays in charge.** The bottom window never takes button focus, and touching it
   doesn't switch the game into mouse mode.
 
 ## Requirements
 
-- AYN Thor (the bottom screen is the Android "presentation" display).
+- AYN Thor or Retroid Pocket Duo (the bottom screen is the Android "presentation" display). Other
+  dual-screen devices may work; the layout sizes itself to the screen.
 - [Cinderbox](https://github.com/Ekyso/Cinderbox) with its SMAPI.
 
 > [!IMPORTANT]
@@ -74,7 +118,8 @@ Every menu goes through the game's own code, so prices, rules and sounds are exa
 ## Install
 
 1. Download `ThorDualScreen` from the [releases page](../../releases), or build it (below).
-2. Copy the folder to `/sdcard/StardewValley/desktop/Mods/ThorDualScreen/`.
+2. Copy the folder to `/sdcard/StardewValley/desktop/Mods/ThorDualScreen/`. The folder keeps the
+   upstream name, so this fork replaces the original rather than running beside it.
 3. Start the game from Cinderbox. The bottom screen lights up on the title screen.
 
 > [!WARNING]
@@ -109,8 +154,8 @@ This mod stands on other people's work. Thank you to:
 
 **Where it started**
 - **[Hung (Eggie) Do](https://github.com/hung-eggie-do-covergo)** for the original
-  [stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen),
-  which this repository is a fork of.
+  [stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen).
+  This repository is a fork of it, and most of the mod is still their work.
 
 **What it runs on**
 - **[ConcernedApe](https://www.stardewvalley.net/)** for Stardew Valley. Every sprite on the bottom
@@ -124,7 +169,8 @@ This mod stands on other people's work. Thank you to:
 - The **[MonoGame](https://monogame.net/)** team, and Microsoft's
   **[.NET for Android](https://github.com/dotnet/android)**, whose Android bindings let a game mod
   open a window on a second screen.
-- **[AYN](https://www.ayntec.com/)** for the Thor and its second screen.
+- **[AYN](https://www.ayntec.com/)** for the Thor and **[Retroid](https://www.goretroid.com/)**
+  for the Pocket Duo.
 
 **What showed the way**
 - The Nintendo DS and 3DS games that worked out what a second screen is for, especially
@@ -138,5 +184,6 @@ This mod stands on other people's work. Thank you to:
 
 ## Licence
 
-[GPL-3.0](LICENSE). Stardew Valley and its assets belong to ConcernedApe; this licence covers only
+[GPL-3.0](LICENSE), as upstream. Copyright of the original code stays with its author; this fork's
+changes are released under the same licence. Stardew Valley and its assets belong to ConcernedApe; this licence covers only
 the code in this repository.
