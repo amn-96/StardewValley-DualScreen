@@ -682,6 +682,10 @@ public partial class Panels
             string when = i == 0 ? "Today" : i == 1 ? "Tomorrow" : "In 2 days";
             if (festivals.TryGetValue($"{Game1.currentSeason}{day}", out var name))
                 yield return ((b, x, y) => Icon(b, Game1.mouseCursors, Calendar, x, y - 2, 2), $"{when}: {name}");
+            // Multi-day festivals (Night Market, Desert Festival, Trout Derby, SquidFest) live in Data/PassiveFestivals.
+            if (Utility.TryGetPassiveFestivalDataForDay(day, Game1.season, null, out _, out var passive) && passive.ShowOnCalendar)
+                yield return ((b, x, y) => Icon(b, Game1.mouseCursors, Calendar, x, y - 2, 2),
+                    $"{when}: {StardewValley.TokenizableStrings.TokenParser.ParseText(passive.DisplayName)}, from {Game1.getTimeOfDayString(passive.StartTime)}");
             if (day % 7 is 5 or 0)
                 yield return ((b, x, y) => Icon(b, Game1.mouseCursors, Coin, x + 4, y, 3), $"{when}: Traveling cart");
             if (i == 0 && day % 7 == 0)

@@ -156,3 +156,8 @@ The opening rules live in code, in `GameLocation.lockedDoorWarp` (decompiled, 1.
 - Otherwise a door is open while `openTime <= timeOfDay < closeTime`.
 
 These are door hours. A shopkeeper can still be away from the counter while the door is open.
+
+## Festivals
+
+- `DataLoader.Festivals_FestivalDates`: one-day festivals, keyed `"{season}{day}"` (e.g. `spring13`), mapped to the display name.
+- `DataLoader.PassiveFestivals`: `Dictionary<string, PassiveFestivalData>` for multi-day festivals (Night Market, Desert Festival, Trout Derby, SquidFest). Fields: `DisplayName` (tokenised), `Season`, `StartDay`, `EndDay`, `StartTime`, `Condition`, `ShowOnCalendar`. Look one up with `Utility.TryGetPassiveFestivalDataForDay(day, season, null, out id, out data)`. For today it reads `netWorldState.ActivePassiveFestivals`; for other days it checks the dates and `Condition`.
