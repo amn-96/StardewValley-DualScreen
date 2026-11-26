@@ -124,28 +124,27 @@ public sealed class GiftsLayout
     public const int FishCols = 5, FishCell = 44, FishGap = 4, FishMax = 25;
     // Animal rows: name, 5 hearts, then the petted / fed / produce columns, at these x offsets from the row.
     public const int AnimalRowH = 26, AnimalMax = 12, AnimalNameW = 96, AnimalHeartsX = 100, AnimalPetX = 186, AnimalFedX = 216, AnimalItemX = 246;
-    public readonly Point VillagerAt, Loves, Likes, Bundle, FishLegend;
-    public readonly int BundleLines;
+    public readonly Point VillagerAt, Content, FishLegend;
 
     public GiftsLayout(int w, int h)
     {
         var area = Page(w, h);
-        BundleLines = area.Height >= RoomyPageH ? 4 : 2;
         area.Height -= Pad;
         Held = TakeLeft(ref area, 296, 12);
         Nearest = area;
         VillagerAt = new(Nearest.X + TextInset, Nearest.Y + TextTop);
-        Loves = new(Held.X + TextInset, Held.Y + 92);
-        Likes = new(Loves.X, Loves.Y + 26 + HeadRows * HeadCell + 8);
-        Bundle = new(Loves.X, Likes.Y + 26 + HeadRows * HeadCell + 6);
-        FishLegend = new(Loves.X, Held.Bottom - TextInset - 26);
+        Content = new(Held.X + TextInset, Held.Y + 86);
+        FishLegend = new(Content.X, Held.Bottom - TextInset - 26);
     }
 
     /// <summary>Row i under the animal card's header line; row <see cref="AnimalMax"/> is the footer.</summary>
     public Rectangle AnimalRow(int i) => Cell(new Point(VillagerAt.X, VillagerAt.Y + 28), 1, i, Nearest.Width - 2 * TextInset, AnimalRowH);
 
     /// <summary>Fish i of the catchable-here grid, which takes the loves/likes area.</summary>
-    public Rectangle Fish(int i) => Cell(Loves, FishCols, i, FishCell, FishCell, FishGap, FishGap);
+    public Rectangle Fish(int i) => Cell(Content, FishCols, i, FishCell, FishCell, FishGap, FishGap);
+
+    /// <summary>Height of a loves/likes block: label, then the heads' rows (or one "Nobody" line).</summary>
+    public static int HeadsHeight(int count) => 26 + (count == 0 ? 30 : (Math.Min(count, HeadsPerRow * HeadRows) + HeadsPerRow - 1) / HeadsPerRow * HeadCell);
 
     /// <summary>Head i of a loves/likes row whose label is at <paramref name="label"/>.</summary>
     public static Rectangle Head(Point label, int i) => Cell(new Point(label.X - 4, label.Y + 26), HeadsPerRow, i, HeadCell, HeadCell);

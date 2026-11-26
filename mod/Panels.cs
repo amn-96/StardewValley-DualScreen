@@ -696,7 +696,10 @@ public class Panels
         var held = Game1.player.ActiveObject;
         if (Game1.player.CurrentTool is FishingRod rod) DrawFishing(b, left, rod);
         else if (held == null || held.bigCraftable.Value)
-            Text(b, "Hold an item to see\nwho loves it.", new Vector2(left.X + 14, left.Y + 12), Faint);
+        {
+            float hintY = left.Y + TextTop;
+            Wrapped(b, "Hold an item to reveal information about it.", left.X + TextInset, ref hintY, left.Width - 2 * TextInset, Faint, 3);
+        }
         else
         {
             RefreshHeld(held);
@@ -706,31 +709,37 @@ public class Panels
             Wrapped(b, held.DisplayName, left.X + 88, ref ny, left.Width - 100, Ink, 2);
             Icon(b, Game1.mouseCursors, Coin, left.X + 88, left.Y + 64, 2);
             Text(b, held.sellToStorePrice().ToString(), new Vector2(left.X + 110, left.Y + 60));
+            float top = L.Gifts.Content.Y;
             if (CollectionGoal(held) is var (goalIcon, goalText))
             {
-                int goalX = left.Right - TextInset - 24;
-                Icon(b, Game1.mouseCursors, goalIcon, goalX, left.Y + 58, 1.5f);
-                Text(b, goalText, new Vector2(goalX - 4 - Game1.smallFont.MeasureString(goalText).X, left.Y + 60), Faint);
+                Icon(b, Game1.mouseCursors, goalIcon, L.Gifts.Content.X, (int)top, 2);
+                Text(b, goalText + " yet", new Vector2(L.Gifts.Content.X + 40, top + 4), Faint);
+                top += 34;
             }
 
             if (cropPlan != null)
             {
-                float cy = L.Gifts.Loves.Y;
-                int cropW = left.Width - 2 * Layout.TextInset;
-                Wrapped(b, "Grows in " + cropPlan.Seasons, L.Gifts.Loves.X, ref cy, cropW, Ink, 2);
-                Wrapped(b, cropPlan.Days + " (base)", L.Gifts.Loves.X, ref cy, cropW, Ink, 1);
-                Wrapped(b, cropPlan.Ready, L.Gifts.Loves.X, ref cy, cropW, Color.DarkGreen, 1);
-                if (cropPlan.Warning != null) Wrapped(b, cropPlan.Warning, L.Gifts.Loves.X, ref cy, cropW, Color.DarkRed, 2);
+                int cropW = left.Width - 2 * Layout.TextInset, cx = L.Gifts.Content.X;
+                Wrapped(b, "Grows in " + cropPlan.Seasons, cx, ref top, cropW, Ink, 2);
+                Wrapped(b, cropPlan.Days + " (base)", cx, ref top, cropW, Ink, 1);
+                Wrapped(b, cropPlan.Ready, cx, ref top, cropW, Color.DarkGreen, 1);
+                if (cropPlan.Warning != null) Wrapped(b, cropPlan.Warning, cx, ref top, cropW, Color.DarkRed, 2);
+                top += 8;
             }
             else
             {
-                HeadsRow(b, "Loves it", HeartFull, lovedBy, L.Gifts.Loves);
-                HeadsRow(b, "Likes it", HeartEmpty, likedBy, L.Gifts.Likes);
+                lovesAt = new Point(L.Gifts.Content.X, (int)top);
+                top += GiftsLayout.HeadsHeight(lovedBy.Count) + 8;
+                likesAt = new Point(L.Gifts.Content.X, (int)top);
+                top += GiftsLayout.HeadsHeight(likedBy.Count) + 8;
+                HeadsRow(b, "Loves it", HeartFull, lovedBy, lovesAt);
+                HeadsRow(b, "Likes it", HeartEmpty, likedBy, likesAt);
             }
             if (bundles.Count > 0)
             {
-                float by = L.Gifts.Bundle.Y;
-                Wrapped(b, "Bundle: " + string.Join(", ", bundles), L.Gifts.Bundle.X, ref by, left.Width - 2 * Layout.TextInset, Color.DarkGreen, L.Gifts.BundleLines);
+                // Whatever room the rows above left, so it never runs past the card.
+                int lines = Math.Max(1, (int)(left.Bottom - Layout.TextInset - top) / 26);
+                Wrapped(b, "Bundle: " + string.Join(", ", bundles), L.Gifts.Content.X, ref top, left.Width - 2 * Layout.TextInset, Color.DarkGreen, lines);
             }
         }
 
@@ -767,7 +776,7 @@ public class Panels
         float ny = left.Y + 14;
         Wrapped(b, "Biting now", left.X + 88, ref ny, left.Width - 100, Ink, 1);
         Wrapped(b, Game1.currentLocation.DisplayName, left.X + 88, ref ny, left.Width - 100, Faint, 2);
-        var at = L.Gifts.Loves;
+        var at = L.Gifts.Content;
         if (fishHere.Count == 0) { Text(b, "Nothing biting here now.", new Vector2(at.X, at.Y), Faint); return; }
         for (int i = 0; i < fishHere.Count; i++)
         {
@@ -838,6 +847,8 @@ public class Panels
     }
 
     NPC headPick;
+    // Where the loves/likes rows were last drawn: they move with the rows above them.
+    Point lovesAt, likesAt;
 
     /// <summary>First tap frames a head; tapping it again opens that villager on People. Anywhere else clears the frame.</summary>
     void TapGifts(int x, int y)
@@ -847,7 +858,7 @@ public class Panels
         // lovedBy/likedBy outlive the held item, so only hit-test them while they're drawn.
         bool headsShown = Game1.player.CurrentTool is not FishingRod && Game1.player.ActiveObject is { bigCraftable.Value: false } && cropPlan == null;
         if (!headsShown) return;
-        foreach (var (npcs, at) in new[] { (lovedBy, L.Gifts.Loves), (likedBy, L.Gifts.Likes) })
+        foreach (var (npcs, at) in new[] { (lovedBy, lovesAt), (likedBy, likesAt) })
             for (int i = 0; i < Math.Min(npcs.Count, MaxHeads); i++)
             {
                 if (!GiftsLayout.Head(at, i).Contains(x, y)) continue;
