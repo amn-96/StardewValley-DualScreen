@@ -4,7 +4,9 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using StardewValley.GameData;
 using StardewValley.Locations;
+using StardewValley.Monsters;
 using StardewValley.TerrainFeatures;
 using StardewValley.TokenizableStrings;
 using SObject = StardewValley.Object;
@@ -48,8 +50,10 @@ public partial class Panels
         if (house != null) { h.Add(OnFloor(house)); h.Add(Game1.getFarm().piecesOfHay.Value); }
         var crops = Crops.At(Game1.currentLocation);
         h.Add(crops.Key);
+        var goals = SlayerGoalsHere();
+        foreach (var (id, goal) in goals) { h.Add(Killed(goal)); h.Add(AdventureGuild.HasCollectedReward(Game1.player, id)); }
         hereContentKey = h.ToHashCode();
-        hereHasContent = house?.animals.Length > 0 || crops.Crops.Count + crops.Trees.Count > 0;
+        hereHasContent = house?.animals.Length > 0 || crops.Crops.Count + crops.Trees.Count > 0 || goals.Count > 0;
     }
 
     void AddHereKey(ref HashCode h)
@@ -71,6 +75,7 @@ public partial class Panels
             y = DrawAnimals(b, y);
             y = DrawCrops(b, y);
             y = DrawFish(b, y);
+            y = DrawSlayer(b, y);
             if (y == top) y = DrawVillagers(b, y);
             hereHeight = y - top;
             gridScroll = Math.Min(gridScroll, MaxGridScroll);
@@ -129,13 +134,45 @@ public partial class Panels
 
     static readonly string[] CropCols = { "Total", "Ready", "Dry", "Next", "Dead" }, TreeCols = { "Total", "Fruit", "Young", "Days" };
 
+    /// <summary>Monster Slayer goals that one of the monsters in this location counts toward.</summary>
+    static List<KeyValuePair<string, MonsterSlayerQuestData>> SlayerGoalsHere()
+    {
+        var present = Game1.currentLocation.characters.OfType<Monster>().Select(m => m.Name).ToHashSet();
+        return DataLoader.MonsterSlayerQuests(Game1.content).Where(g => g.Value.Targets?.Any(present.Contains) == true).ToList();
+    }
+
+    static int Killed(MonsterSlayerQuestData goal) => goal.Targets.Sum(t => Game1.stats.getMonstersKilled(t));
+
+    static readonly string[] SlayerCols = { "Kills", "Reward" };
+
+    int DrawSlayer(SpriteBatch b, int y)
+    {
+        var goals = SlayerGoalsHere();
+        if (goals.Count == 0) return y;
+        y = ColumnHeader(b, y, "Monster Slayer", SlayerCols);
+        foreach (var (id, goal) in goals)
+        {
+            int killed = Killed(goal);
+            bool done = killed >= goal.Count;
+            DrawTableRow(b, y, goal.RewardItemId == null ? null : Cached(ItemRegistry.QualifyItemId(goal.RewardItemId)), TokenParser.ParseText(goal.DisplayName), SlayerCols.Length,
+                ($"{Math.Min(killed, goal.Count)}/{goal.Count}", done ? Color.DarkGreen : Ink));
+            if (done)
+            {
+                var reward = HereLayout.Col(L.Here.Row(y), SlayerCols.Length, 1);
+                Icon(b, Game1.mouseCursors, AdventureGuild.HasCollectedReward(Game1.player, id) ? CheckOn : Gift, reward.Center.X - 9, reward.Y + 9, 2);
+            }
+            y += HereLayout.RowH;
+        }
+        return y + HereLayout.SectionGap;
+    }
+
     static string NonZero(int n) => n > 0 ? n.ToString() : null;
 
-    /// <summary>One row of a crop or tree table: icon, a name that fits, then a value per column (null leaves it empty).</summary>
+    /// <summary>One row of a crop or tree table: icon, a name that fits, then a value per column (null leaves it empty). The icon may be null.</summary>
     void DrawTableRow(SpriteBatch b, int y, Item icon, string name, int cols, params (string text, Color color)[] values)
     {
         var row = L.Here.Row(y);
-        Item(b, icon, row.X, row.Y + 2, 32);
+        if (icon != null) Item(b, icon, row.X, row.Y + 2, 32);
         Text(b, Fit(name, HereLayout.NameW(row, cols)), new Vector2(row.X + HereLayout.IconW, row.Y + 4));
         for (int i = 0; i < values.Length; i++)
             if (values[i].text != null) TextIn(b, values[i].text, HereLayout.Col(row, cols, i), 4, values[i].color);

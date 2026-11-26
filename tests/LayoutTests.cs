@@ -50,7 +50,9 @@ public class LayoutTests
                     (l.Here.View, Range(40, i => l.Here.Fish(l.Here.View.Y, i)).Where(r => l.Here.View.Contains(r)).ToArray()),
                     (l.Here.View, Range(9, i => l.Here.Villager(l.Here.View.Y, i))),
                     (l.Here.Row(l.Here.View.Y), AnimalRow(l.Here.Row(l.Here.View.Y))),
-                    (l.Here.Row(l.Here.View.Y), CropRow(l.Here.Row(l.Here.View.Y))),
+                    (l.Here.Row(l.Here.View.Y), TableRow(l.Here.Row(l.Here.View.Y), 5)),
+                    (l.Here.Row(l.Here.View.Y), TableRow(l.Here.Row(l.Here.View.Y), 4)),
+                    (l.Here.Row(l.Here.View.Y), TableRow(l.Here.Row(l.Here.View.Y), 2)),
                 },
                 new Rectangle[0], UnderHeader: true),
             new Screen("People",
@@ -133,10 +135,10 @@ public class LayoutTests
         };
     }
 
-    /// <summary>A crop row: icon, name, then total, ready, dry, next and dead columns.</summary>
-    static Rectangle[] CropRow(Rectangle row) =>
-        Range(5, i => HereLayout.Col(row, 5, i)).Append(new Rectangle(row.X, row.Y, HereLayout.IconW, row.Height))
-            .Append(new Rectangle(row.X + HereLayout.IconW, row.Y, HereLayout.NameW(row, 5), row.Height)).ToArray();
+    /// <summary>A crop (5 columns), tree (4) or slayer (2) row: icon, name, then the value columns.</summary>
+    static Rectangle[] TableRow(Rectangle row, int cols) =>
+        Range(cols, i => HereLayout.Col(row, cols, i)).Append(new Rectangle(row.X, row.Y, HereLayout.IconW, row.Height))
+            .Append(new Rectangle(row.X + HereLayout.IconW, row.Y, HereLayout.NameW(row, cols), row.Height)).ToArray();
 
     [Theory]
     [InlineData(620, 540)]
