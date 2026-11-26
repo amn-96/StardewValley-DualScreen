@@ -120,7 +120,9 @@ public partial class Panels
         switch (Showing)
         {
             case Tab.Today:
-                h.Add(Game1.dayOfMonth); h.Add(Game1.weatherIcon); h.Add(Game1.player.DailyLuck);
+                h.Add(Game1.dayOfMonth); h.Add(Game1.weatherIcon); h.Add(Game1.player.DailyLuck); h.Add(Game1.player.Level);
+                h.Add(Game1.player.hat.Value?.QualifiedItemId); h.Add(Game1.player.shirtItem.Value?.QualifiedItemId);
+                h.Add(Game1.player.pantsItem.Value?.QualifiedItemId); h.Add(Game1.player.boots.Value?.QualifiedItemId);
                 break;
             case Tab.Gifts:
                 if (Game1.ticks % 30 == 0) giftsKeyNpc = NearestVillager(8);
@@ -489,6 +491,20 @@ public partial class Panels
 
     static float Line => Game1.smallFont.LineSpacing;
 
+    /// <summary>The game's UI farmer pose, <paramref name="frame"/> 0 being standing. The renderer only places clothes
+    /// right at scale 1, so draw at 1 and scale the whole batch; layers need depth sorting.</summary>
+    static void DrawFarmer(SpriteBatch b, Farmer f, Point at, float scale, int frame = 0, int srcY = 0, Color? tint = null)
+    {
+        b.End();
+        b.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend, SamplerState.PointClamp, null, null, null, Matrix.CreateScale(scale));
+        FarmerRenderer.isDrawingForUI = true;
+        f.FarmerRenderer.draw(b, new FarmerSprite.AnimationFrame(frame, 0, false, false), frame, new Rectangle(0, srcY, 16, 32),
+            at.ToVector2() / scale, Vector2.Zero, 0.8f, 2, tint ?? Color.White, 0f, 1f, f);
+        FarmerRenderer.isDrawingForUI = false;
+        b.End();
+        b.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+    }
+
     /// <summary>Draws an item so its icon fills a size-by-size box at (x, y).</summary>
     static void Item(SpriteBatch b, Item item, int x, int y, int size = 48, float alpha = 1f)
     {
@@ -541,14 +557,21 @@ public partial class Panels
     void DrawToday(SpriteBatch b)
     {
         var today = L.Today;
-        // Row 1: luck and tomorrow's weather.
+        // Row 1: luck, you, tomorrow's weather.
         var luck = today.Stat(0);
         Card(b, luck.X, luck.Y, luck.Width, luck.Height);
         Icon(b, Game1.mouseCursors, Dice, luck.X + 14, luck.Y + 16, 4);
         Text(b, "Luck", new Vector2(luck.X + 62, luck.Y + Layout.TextTop), Faint);
         Text(b, Luck(Game1.player.DailyLuck), new Vector2(luck.X + 62, luck.Y + TodayLayout.StatLine2), LuckColor(Game1.player.DailyLuck));
 
-        var tomorrow = today.Stat(1);
+        var player = today.Stat(1);
+        Card(b, player.X, player.Y, player.Width, player.Height);
+        DrawFarmer(b, Game1.player, new Point(player.X + 14, player.Y + (player.Height - 64) / 2), 0.5f);
+        int nameW = player.Width - 58 - Layout.TextInset;
+        Text(b, Fit(Game1.player.getTitle(), nameW), new Vector2(player.X + 58, player.Y + Layout.TextTop), Faint);
+        Text(b, Fit(Game1.player.Name, nameW), new Vector2(player.X + 58, player.Y + TodayLayout.StatLine2));
+
+        var tomorrow = today.Stat(2);
         Card(b, tomorrow.X, tomorrow.Y, tomorrow.Width, tomorrow.Height);
         WeatherIcon(b, TomorrowIcon(Game1.weatherForTomorrow), tomorrow.X + 12, tomorrow.Y + 22, 3);
         Text(b, "Tomorrow", new Vector2(tomorrow.X + 58, tomorrow.Y + Layout.TextTop), Faint);
@@ -2525,16 +2548,7 @@ public partial class Panels
                     Card(b, r.X, r.Y, r.Width, r.Height);
                     if (slots[lm.currentItemIndex + k] is LoadGameMenu.SaveFileSlot { Farmer: Farmer f })
                     {
-                        // Same farmer pose as the game's load list, at half size. The renderer only places clothes
-                        // right at scale 1, so draw at 1 and halve the whole batch; layers need depth sorting.
-                        b.End();
-                        b.Begin(SpriteSortMode.FrontToBack, BlendState.AlphaBlend, SamplerState.PointClamp, null, null, null, Matrix.CreateScale(0.5f));
-                        FarmerRenderer.isDrawingForUI = true;
-                        f.FarmerRenderer.draw(b, new FarmerSprite.AnimationFrame(0, 0, false, false), 0, new Rectangle(0, 0, 16, 32),
-                            new Vector2(r.X + 16, r.Y + 14) * 2, Vector2.Zero, 0.8f, 2, Color.White, 0f, 1f, f);
-                        FarmerRenderer.isDrawingForUI = false;
-                        b.End();
-                        b.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp);
+                        DrawFarmer(b, f, new Point(r.X + 16, r.Y + 14), 0.5f);
                         Text(b, f.Name, new Vector2(r.X + 64, r.Y + 14));
                         RightText(b, f.farmName.Value + " Farm", r.Right - 18, r.Y + 14, Faint);
                         string date = f.dayOfMonthForSaveGame.HasValue && f.seasonForSaveGame.HasValue && f.yearForSaveGame.HasValue
