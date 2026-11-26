@@ -750,15 +750,17 @@ public class Panels
 
     NPC headPick;
 
-    /// <summary>First tap frames a head; tapping it again opens that villager on People.</summary>
+    /// <summary>First tap frames a head; tapping it again opens that villager on People. Anywhere else clears the frame.</summary>
     void TapGifts(int x, int y)
     {
+        var picked = headPick;
+        headPick = null;
         foreach (var (npcs, at) in new[] { (lovedBy, L.Gifts.Loves), (likedBy, L.Gifts.Likes) })
             for (int i = 0; i < Math.Min(npcs.Count, MaxHeads); i++)
             {
                 if (!GiftsLayout.Head(at, i).Contains(x, y)) continue;
                 var npc = npcs[i];
-                if (npc != headPick) { headPick = npc; return; }
+                if (npc != picked) { headPick = npc; return; }
                 int row = People().IndexOf(npc);
                 // Heads are only of people you've met, but People also drops anyone between locations.
                 if (row < 0) return;
