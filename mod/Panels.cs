@@ -84,7 +84,16 @@ public partial class Panels
     CropPlan cropPlan;
 
     /// <summary>Ticks between redraws for screens that move on their own; 0 = static, redraw only on change.</summary>
-    public int AnimationInterval =>
+    public int AnimationInterval
+    {
+        get
+        {
+            int interval = ScreenAnimationInterval;
+            return HereGlowing && (interval == 0 || interval > GlowInterval) ? GlowInterval : interval;
+        }
+    }
+
+    int ScreenAnimationInterval =>
         TitleAnimating || (Idle && CanSkipEvent) ? 2
         : Showing is Tab.Shipped or Tab.LevelUp ? 2
         : Game1.gameMode == Game1.loadingMode || Showing == Tab.Saving ? 6
@@ -107,6 +116,7 @@ public partial class Panels
         for (int i = 0; i < items.Count; i++)
             if (items[i] is Item it) { h.Add(i); h.Add(it.QualifiedItemId); h.Add(it.Stack); h.Add(it.Quality); }
         h.Add(Game1.player.CurrentToolIndex);
+        h.Add(hereHasContent);
         switch (Showing)
         {
             case Tab.Today:
@@ -416,7 +426,8 @@ public partial class Panels
             bool on = visible[i] == shown;
             var tabRect = L.Header.Tab(i);
             int x = tabRect.X - tabScroll, y = on ? 6 : 2;
-            IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, x, y, tabRect.Width, tabRect.Height, on ? Color.White : new Color(200, 160, 120), 2f, false);
+            var tint = on ? Color.White : visible[i] == Tab.Here && hereHasContent ? Color.Lerp(IdleTab, GlowTab, 0.5f * Pulse) : IdleTab;
+            IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, x, y, tabRect.Width, tabRect.Height, tint, 2f, false);
             TabIcon(b, visible[i], x + 12, y + 12);
             Text(b, Label(visible[i].ToString()), new Vector2(x + 56, y + 16), on ? Ink : Faint);
         }
