@@ -72,6 +72,7 @@ public partial class Panels
     {
         gridScroll = 0;
         infoItem = null;
+        skillsOpen = false;
         tab = t;
         config.LastTab = t.ToString();
         helper.WriteConfig(config);
@@ -110,13 +111,14 @@ public partial class Panels
     {
         var h = new HashCode();
         h.Add(Showing); h.Add(aimTile); h.Add(CanSkipEvent); h.Add(Game1.timeOfDay >= 1800); h.Add(tabScroll); h.Add(gridScroll); h.Add(sellAmount); h.Add(sellPick); h.Add(storeIndex);
-        h.Add(storePage); h.Add(infoItem); h.Add(infoSize); h.Add(numpadMax); h.Add(numpadText); h.Add(statusUntil > Game1.ticks); h.Add(Game1.player?.Money ?? 0);
+        h.Add(storePage); h.Add(infoItem); h.Add(skillsOpen); h.Add(infoSize); h.Add(numpadMax); h.Add(numpadText); h.Add(statusUntil > Game1.ticks); h.Add(Game1.player?.Money ?? 0);
         if (!Context.IsWorldReady) return h.ToHashCode();
         var items = Game1.player.Items;
         for (int i = 0; i < items.Count; i++)
             if (items[i] is Item it) { h.Add(i); h.Add(it.QualifiedItemId); h.Add(it.Stack); h.Add(it.Quality); }
         h.Add(Game1.player.CurrentToolIndex);
         h.Add(hereHasContent);
+        if (SkillsOpen) AddSkillsKey(ref h);
         switch (Showing)
         {
             case Tab.Today:
@@ -294,6 +296,11 @@ public partial class Panels
         if (!Context.IsWorldReady && Game1.activeClickableMenu is TitleMenu tm) { TapTitle(tm, x, y); return; }
         if (Idle) { if (CanSkipEvent && L.Logo.Skip.Contains(x, y)) SkipEvent(); return; }
         if (numpadMax > 0) { TapNumpad(x, y); return; }
+        if (SkillsOpen && !(HeaderShown && y < TabH))
+        {
+            if (L.Skills.Close.Contains(x, y) || !L.Skills.Card.Contains(x, y)) { skillsOpen = false; Game1.playSound("bigDeSelect"); }
+            return;
+        }
         if (InfoOpen && !(HeaderShown && y < TabH)) { infoItem = null; gridScroll = 0; return; }
         if (HeaderShown && y < TabH)
         {
@@ -302,7 +309,8 @@ public partial class Panels
             if (MenuLayout == null && i >= 0 && i < visible.Count) Open(visible[i]);
             return;
         }
-        if (Showing == Tab.Bag) TapBag(x, y);
+        if (Showing == Tab.Today && L.Today.Stat(1).Contains(x, y)) { skillsOpen = true; Game1.playSound("bigSelect"); }
+        else if (Showing == Tab.Bag) TapBag(x, y);
         else if (Showing == Tab.Craft) TapCraft(x, y);
         else if (Showing == Tab.People) TapPeople(x, y);
         else if (Showing == Tab.Gifts) TapGifts(x, y);
@@ -351,6 +359,7 @@ public partial class Panels
             }
             if (numpadMax > 0) DrawNumpad(b);
             if (InfoOpen) DrawInfo(b);
+            if (SkillsOpen) DrawSkills(b);
         }
         if (HeaderShown) DrawHeader(b, shown);
     }
