@@ -1082,7 +1082,7 @@ public partial class Panels
                 var r = peopleLayout.Row(i, gridScroll);
                 if (r.Bottom < peopleLayout.List.Y || r.Y > peopleLayout.List.Bottom) continue;
                 var npc = people[i];
-                if (npc == personPick) b.Draw(Game1.staminaRect, r, Color.White * 0.5f);
+                if (npc == personPick) b.Draw(Game1.staminaRect, r, Pal.Pick);
                 Head(b, npc, r.X + 4, r.Y + 6);
                 Text(b, npc.displayName, new Vector2(r.X + 44, r.Y + 10), npc.currentLocation == Game1.currentLocation ? Pal.Good : Pal.Ink);
                 if (npc.isBirthday()) Icon(b, Game1.mouseCursors, Gift, r.Right - 32, r.Y + 8, 2);
@@ -1669,7 +1669,7 @@ public partial class Panels
                 if (!lifted) Count(b, item.Stack, r.Right, r.Bottom);
             }
             if (dragging && i == BagSlotAt(dragAt.X, dragAt.Y))
-                b.Draw(Game1.staminaRect, r, Color.White * 0.4f);
+                b.Draw(Game1.staminaRect, r, Pal.Pick);
             if (menu == null && i == Game1.player.CurrentToolIndex)
                 b.Draw(Game1.mouseCursors, r, new Rectangle(194, 388, 16, 16), Color.White);
         }
