@@ -39,7 +39,7 @@ public class LayoutTests
             new Screen("Header", new[] { l.Header.Bar }, new (Rectangle, Rectangle[])[0], Range(3, l.Header.Tab)),
             new Screen("Today",
                 new[] { today.Stat(0), today.Stat(1), today.Stat(2), today.Coming, today.Birthdays },
-                new[] { (today.Birthdays, Range(4, today.Portrait).Concat(Range(4, today.Mark)).ToArray()) },
+                new[] { (today.Birthdays, Range(4, today.Birthday).ToArray()) },
                 new[] { today.Stat(1) }, UnderHeader: true),
             new Screen("Skills", new[] { skills.Card },
                 new[] { (skills.Card, new[] { skills.Portrait, skills.Name, skills.Title, skills.Divider, skills.CC, skills.Mastery, skills.Close }

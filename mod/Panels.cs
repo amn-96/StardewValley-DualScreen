@@ -604,14 +604,14 @@ public partial class Panels
         Card(b, coming.X, coming.Y, coming.Width, coming.Height);
         Text(b, "Coming up", new Vector2(coming.X + Layout.TextInset, coming.Y + Layout.TextTop), Faint);
         float y = coming.Y + today.EventTop;
-        foreach (var (icon, line) in Events().Take(3))
+        foreach (var (icon, line) in Events().Take(today.EventCount))
         {
             icon(b, coming.X + Layout.TextInset, (int)y);
             Text(b, line, new Vector2(coming.X + Layout.TextInset + 40, y + 2));
             y += today.EventStep;
         }
 
-        // Row 3: birthdays this week, one fixed cell each.
+        // Row 3: birthdays this week, two compact rows of two.
         var birthdays = today.Birthdays;
         Card(b, birthdays.X, birthdays.Y, birthdays.Width, birthdays.Height);
         Text(b, "Birthdays this week", new Vector2(birthdays.X + Layout.TextInset, birthdays.Y + Layout.TextTop), Faint);
@@ -620,12 +620,12 @@ public partial class Panels
         for (int i = 0; i < soon.Count; i++)
         {
             var (npc, inDays) = soon[i];
-            var portrait = today.Portrait(i);
-            Portrait(b, npc, portrait.X, portrait.Y);
-            Text(b, npc.displayName, new Vector2(portrait.X, portrait.Bottom + today.NameDy));
+            var row = today.Birthday(i);
+            Head(b, npc, row.X, row.Y + 1);
+            Text(b, npc.displayName, new Vector2(row.X + 40, row.Y + 4));
             bool gifted = Game1.player.friendshipData.TryGetValue(npc.Name, out var f) && f.GiftsToday > 0;
             string when = inDays switch { 0 => "Today!", 1 => "Tomorrow", _ => $"In {inDays} days" };
-            Text(b, when, new Vector2(portrait.X, portrait.Bottom + today.WhenDy), inDays == 0 && !gifted ? Color.DarkRed : Faint);
+            RightText(b, when, today.Mark(i).X - 6, row.Y + 4, inDays == 0 && !gifted ? Color.DarkRed : Faint);
             if (inDays == 0) Icon(b, Game1.mouseCursors, gifted ? CheckOn : Gift, today.Mark(i).X, today.Mark(i).Y, 2);
         }
     }

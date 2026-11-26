@@ -83,12 +83,13 @@ public sealed class HeaderLayout
 
 public sealed class TodayLayout
 {
-    public readonly Rectangle Coming, Birthdays;
+    public const int BirthdayRowH = 34;
     // Second line of a stat card; the font's ink sits ~3 px below the draw point.
     public const int StatLine2 = TextTop + 24;
-    public readonly int EventTop, EventStep, NameDy, WhenDy;
-    readonly Point statOrigin;
-    readonly int statW, statH, portraitTop;
+    public readonly Rectangle Coming, Birthdays;
+    public readonly int EventTop, EventStep, EventCount;
+    readonly Point statOrigin, birthdayOrigin;
+    readonly int statW, statH, birthdayW;
 
     public TodayLayout(int w, int h)
     {
@@ -98,25 +99,26 @@ public sealed class TodayLayout
         statW = (area.Width - 2 * Pad) / 3;
         statH = roomy ? 84 : 80;
         statOrigin = TakeTop(ref area, statH, Pad).Location;
-        Coming = TakeTop(ref area, roomy ? 132 : 120, Pad);
-        Birthdays = area;
+        // Birthdays: a label and two rows of two; Coming up gets everything else.
+        Birthdays = TakeBottom(ref area, TextTop + 26 + 2 * BirthdayRowH + 8, Pad);
+        Coming = area;
         EventTop = roomy ? 42 : 38;
-        EventStep = roomy ? 28 : 24;
-        portraitTop = roomy ? 46 : 40;
-        NameDy = 2;
-        WhenDy = NameDy + 22;
+        EventStep = roomy ? 28 : 26;
+        EventCount = (Coming.Height - EventTop - 10) / EventStep;
+        birthdayOrigin = new(Birthdays.X + TextInset, Birthdays.Y + TextTop + 26);
+        birthdayW = (Birthdays.Width - 2 * TextInset - Pad) / 2;
     }
 
     /// <summary>Luck, player, tomorrow's weather.</summary>
     public Rectangle Stat(int i) => Cell(statOrigin, 3, i, statW, statH, Pad);
 
-    public Rectangle Portrait(int i) => new(Birthdays.X + TextInset + i * 148, Birthdays.Y + portraitTop, 72, 72);
+    /// <summary>Birthday i: head, name, when, and the gift / checkmark at the right end.</summary>
+    public Rectangle Birthday(int i) => Cell(birthdayOrigin, 2, i, birthdayW, BirthdayRowH, Pad);
 
-    /// <summary>The gift / checkmark beside a birthday's portrait.</summary>
     public Rectangle Mark(int i)
     {
-        var portrait = Portrait(i);
-        return new(portrait.Right + 6, portrait.Y, 28, 28);
+        var row = Birthday(i);
+        return new(row.Right - 28, row.Y + 2, 28, 28);
     }
 }
 
