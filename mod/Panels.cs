@@ -121,7 +121,6 @@ public partial class Panels
         {
             case Tab.Today:
                 h.Add(Game1.dayOfMonth); h.Add(Game1.weatherIcon); h.Add(Game1.player.DailyLuck);
-                h.Add(Crops.Ready); h.Add(Crops.Dry);
                 break;
             case Tab.Gifts:
                 if (Game1.ticks % 30 == 0) giftsKeyNpc = NearestVillager(8);
@@ -542,7 +541,7 @@ public partial class Panels
     void DrawToday(SpriteBatch b)
     {
         var today = L.Today;
-        // Row 1: luck, tomorrow's weather, crops.
+        // Row 1: luck and tomorrow's weather.
         var luck = today.Stat(0);
         Card(b, luck.X, luck.Y, luck.Width, luck.Height);
         Icon(b, Game1.mouseCursors, Dice, luck.X + 14, luck.Y + 16, 4);
@@ -554,15 +553,6 @@ public partial class Panels
         WeatherIcon(b, TomorrowIcon(Game1.weatherForTomorrow), tomorrow.X + 12, tomorrow.Y + 22, 3);
         Text(b, "Tomorrow", new Vector2(tomorrow.X + 58, tomorrow.Y + Layout.TextTop), Faint);
         Text(b, Weather(Game1.weatherForTomorrow), new Vector2(tomorrow.X + 58, tomorrow.Y + TodayLayout.StatLine2));
-
-        var crops = today.Stat(2);
-        Card(b, crops.X, crops.Y, crops.Width, crops.Height);
-        int ready = Crops.Ready, dry = Crops.Dry, secondRow = crops.Y + TodayLayout.StatLine2;
-        var readyItem = Crops.ReadyItem;
-        Item(b, readyItem ?? (parsnip ??= ItemRegistry.Create("(O)24")), crops.X + 12, crops.Y + Layout.TextTop, 32, readyItem == null ? 0.35f : 1f);
-        Text(b, ready > 0 ? $"{ready} ready" : "None ready", new Vector2(crops.X + 50, crops.Y + Layout.TextTop), ready > 0 ? Color.DarkGreen : Faint);
-        Item(b, waterCan ??= ItemRegistry.Create("(T)WateringCan"), crops.X + 12, secondRow, 32);
-        Text(b, dry > 0 ? $"{dry} dry" : "All watered", new Vector2(crops.X + 50, secondRow), dry > 0 ? Color.DarkRed : Faint);
 
         // Row 2: what's on in the next few days.
         var coming = today.Coming;
@@ -595,7 +585,7 @@ public partial class Panels
         }
     }
 
-    Item waterCan, tv, parsnip;
+    Item tv;
 
     static string Luck(double luck) => luck switch
     {

@@ -37,7 +37,7 @@ public class LayoutTests
         {
             new Screen("Header", new[] { l.Header.Bar }, new (Rectangle, Rectangle[])[0], Range(3, l.Header.Tab)),
             new Screen("Today",
-                new[] { today.Stat(0), today.Stat(1), today.Stat(2), today.Coming, today.Birthdays },
+                new[] { today.Stat(0), today.Stat(1), today.Coming, today.Birthdays },
                 new[] { (today.Birthdays, Range(4, today.Portrait).Concat(Range(4, today.Mark)).ToArray()) },
                 new Rectangle[0], UnderHeader: true),
             new Screen("Gifts", new[] { l.Gifts.Held, l.Gifts.Nearest },

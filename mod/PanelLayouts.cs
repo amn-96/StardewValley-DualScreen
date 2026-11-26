@@ -93,7 +93,7 @@ public sealed class TodayLayout
         var area = Page(w, h);
         bool roomy = area.Height >= RoomyPageH;
         area.Height -= Pad;
-        statW = (area.Width - 2 * Pad) / 3;
+        statW = (area.Width - Pad) / 2;
         statH = roomy ? 84 : 80;
         statOrigin = TakeTop(ref area, statH, Pad).Location;
         Coming = TakeTop(ref area, roomy ? 132 : 120, Pad);
@@ -105,8 +105,8 @@ public sealed class TodayLayout
         WhenDy = NameDy + 22;
     }
 
-    /// <summary>Luck, tomorrow's weather, crops.</summary>
-    public Rectangle Stat(int i) => Cell(statOrigin, 3, i, statW, statH, Pad);
+    /// <summary>Luck, tomorrow's weather.</summary>
+    public Rectangle Stat(int i) => Cell(statOrigin, 2, i, statW, statH, Pad);
 
     public Rectangle Portrait(int i) => new(Birthdays.X + TextInset + i * 148, Birthdays.Y + portraitTop, 72, 72);
 
