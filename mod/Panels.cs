@@ -371,10 +371,10 @@ public class Panels
         b.Draw(logo, new Vector2(L.Logo.Image.X, L.Logo.Image.Y), src, Color.White);
         if (CanSkipEvent)
         {
-            // The game's own SKIP sign, big, bobbing gently like the title's "Tap to skip".
+            // The game's own SKIP sign at its usual 4x, bobbing gently like the title's "Tap to skip".
             int bob = (int)Math.Round(Math.Sin(Game1.ticks / 12.0) * 6);
             var r = L.Logo.Skip;
-            b.Draw(Game1.mouseCursors, new Vector2(r.X, r.Y + bob), new Rectangle(205, 406, 22, 15), Color.White, 0, Vector2.Zero, 8f, SpriteEffects.None, 0);
+            b.Draw(Game1.mouseCursors, new Vector2(r.X, r.Y + bob), new Rectangle(205, 406, 22, 15), Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
         }
     }
 

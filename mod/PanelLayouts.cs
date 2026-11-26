@@ -398,7 +398,7 @@ public sealed class TitleLayout
     public Rectangle SaveSlot(int k) => Cell(slotOrigin, 1, k, slotW, slotH, 0, Pad);
 }
 
-/// <summary>Cutscene and loading screens: the logo and a big Skip sign under it.</summary>
+/// <summary>Cutscene and loading screens: the logo and the Skip sign under it.</summary>
 public sealed class LogoLayout
 {
     public readonly Rectangle Image, Skip;
@@ -406,7 +406,7 @@ public sealed class LogoLayout
     public LogoLayout(int w)
     {
         Image = CenterIn(new Rectangle(0, 40, w, 187), 398, 187);
-        Skip = CenterIn(new Rectangle(0, 320, w, 120), 176, 120);
+        Skip = CenterIn(new Rectangle(0, 320, w, 120), 88, 60);
     }
 }
 
