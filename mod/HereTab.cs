@@ -5,6 +5,8 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using StardewValley.Locations;
+using StardewValley.TerrainFeatures;
+using StardewValley.TokenizableStrings;
 using SObject = StardewValley.Object;
 
 namespace DualScreen;
@@ -44,8 +46,10 @@ public partial class Panels
             h.Add(animal.fullness.Value >= 200); h.Add(ToolReady(animal) ? animal.currentProduce.Value : null);
         }
         if (house != null) { h.Add(OnFloor(house)); h.Add(Game1.getFarm().piecesOfHay.Value); }
+        var crops = Crops.At(Game1.currentLocation);
+        h.Add(crops.Key);
         hereContentKey = h.ToHashCode();
-        hereHasContent = house?.animals.Length > 0;
+        hereHasContent = house?.animals.Length > 0 || crops.Crops.Count + crops.Trees.Count > 0;
     }
 
     void AddHereKey(ref HashCode h)
@@ -65,6 +69,7 @@ public partial class Panels
         {
             int top = here.View.Y - gridScroll, y = top;
             y = DrawAnimals(b, y);
+            y = DrawCrops(b, y);
             y = DrawFish(b, y);
             if (y == top) y = DrawVillagers(b, y);
             hereHeight = y - top;
@@ -78,16 +83,22 @@ public partial class Panels
     // Produce a coop or barn animal dropped overnight; it stays on the floor until picked up.
     static int OnFloor(AnimalHouse house) => house.objects.Values.Count(o => !o.CanBeSetDown);
 
+    /// <summary>A faint section title with column labels over the right-hand columns; returns the y below it.</summary>
+    int ColumnHeader(SpriteBatch b, int y, string title, string[] labels)
+    {
+        var row = L.Here.Row(y);
+        Text(b, title, new Vector2(row.X, y), Faint);
+        for (int i = 0; i < labels.Length; i++) TextIn(b, labels[i], HereLayout.Col(row, labels.Length, i), 0, Faint);
+        return y + HereLayout.HeaderH;
+    }
+
     static readonly string[] AnimalCols = { "Pet", "Fed", "Item" };
 
     int DrawAnimals(SpriteBatch b, int y)
     {
         if (Game1.currentLocation is not AnimalHouse { animals.Length: > 0 } house) return y;
         var here = L.Here;
-        var header = here.Row(y);
-        Text(b, $"Animals {house.animals.Length}/{house.animalLimit.Value}", new Vector2(header.X, y), Faint);
-        for (int i = 0; i < AnimalCols.Length; i++) TextIn(b, AnimalCols[i], HereLayout.Col(header, 3, i), 0, Faint);
-        y += HereLayout.HeaderH;
+        y = ColumnHeader(b, y, $"Animals {house.animals.Length}/{house.animalLimit.Value}", AnimalCols);
         foreach (var animal in house.animals.Values)
         {
             var row = here.Row(y);
@@ -114,6 +125,49 @@ public partial class Panels
         Item(b, Cached("(O)178"), (int)hayX - 32, y + 2, 28);
         Text(b, hayText, new Vector2(hayX, y + 4), farm.piecesOfHay.Value > 0 ? Ink : Color.DarkRed);
         return y + HereLayout.RowH + HereLayout.SectionGap;
+    }
+
+    static readonly string[] CropCols = { "Total", "Ready", "Dry", "Next", "Dead" }, TreeCols = { "Total", "Fruit", "Young", "Days" };
+
+    static string NonZero(int n) => n > 0 ? n.ToString() : null;
+
+    /// <summary>One row of a crop or tree table: icon, a name that fits, then a value per column (null leaves it empty).</summary>
+    void DrawTableRow(SpriteBatch b, int y, Item icon, string name, int cols, params (string text, Color color)[] values)
+    {
+        var row = L.Here.Row(y);
+        Item(b, icon, row.X, row.Y + 2, 32);
+        Text(b, Fit(name, HereLayout.NameW(row, cols)), new Vector2(row.X + HereLayout.IconW, row.Y + 4));
+        for (int i = 0; i < values.Length; i++)
+            if (values[i].text != null) TextIn(b, values[i].text, HereLayout.Col(row, cols, i), 4, values[i].color);
+    }
+
+    int DrawCrops(SpriteBatch b, int y)
+    {
+        var summary = Crops.At(Game1.currentLocation);
+        if (summary.Crops.Count > 0)
+        {
+            y = ColumnHeader(b, y, "Crops", CropCols);
+            foreach (var group in summary.Crops)
+            {
+                var crop = Cached("(O)" + group.HarvestId);
+                DrawTableRow(b, y, crop, crop.DisplayName, CropCols.Length, (group.Count.ToString(), Ink), (NonZero(group.Ready), Color.DarkGreen),
+                    (NonZero(group.Dry), Color.DarkRed), (group.Days >= 0 ? group.Days + "d" : null, Ink), (NonZero(group.Dead), Faint));
+                y += HereLayout.RowH;
+            }
+            y += HereLayout.SectionGap;
+        }
+        if (summary.Trees.Count > 0)
+        {
+            y = ColumnHeader(b, y, "Fruit trees", TreeCols);
+            foreach (var group in summary.Trees)
+            {
+                DrawTableRow(b, y, Cached("(O)" + group.SaplingId), TokenParser.ParseText(Game1.fruitTreeData[group.SaplingId].DisplayName),
+                    TreeCols.Length, (group.Count.ToString(), Ink), (NonZero(group.Fruit), Color.DarkGreen), (NonZero(group.Young), Ink), (group.Young > 0 ? group.Days + "d" : null, Ink));
+                y += HereLayout.RowH;
+            }
+            y += HereLayout.SectionGap;
+        }
+        return y;
     }
 
     (GameLocation where, string area, int time, uint day, int caught) fishKey;

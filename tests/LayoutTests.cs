@@ -50,6 +50,7 @@ public class LayoutTests
                     (l.Here.View, Range(40, i => l.Here.Fish(l.Here.View.Y, i)).Where(r => l.Here.View.Contains(r)).ToArray()),
                     (l.Here.View, Range(9, i => l.Here.Villager(l.Here.View.Y, i))),
                     (l.Here.Row(l.Here.View.Y), AnimalRow(l.Here.Row(l.Here.View.Y))),
+                    (l.Here.Row(l.Here.View.Y), CropRow(l.Here.Row(l.Here.View.Y))),
                 },
                 new Rectangle[0], UnderHeader: true),
             new Screen("People",
@@ -131,6 +132,11 @@ public class LayoutTests
             pet, HereLayout.Col(row, 3, 1), HereLayout.Col(row, 3, 2),
         };
     }
+
+    /// <summary>A crop row: icon, name, then total, ready, dry, next and dead columns.</summary>
+    static Rectangle[] CropRow(Rectangle row) =>
+        Range(5, i => HereLayout.Col(row, 5, i)).Append(new Rectangle(row.X, row.Y, HereLayout.IconW, row.Height))
+            .Append(new Rectangle(row.X + HereLayout.IconW, row.Y, HereLayout.NameW(row, 5), row.Height)).ToArray();
 
     [Theory]
     [InlineData(620, 540)]
