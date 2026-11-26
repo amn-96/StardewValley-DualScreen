@@ -212,7 +212,7 @@ public partial class Panels
     const int ScrubHoldTicks = 15;
     int headerDownTick, scrubX, scrubY;
     bool scrubbing;
-    Rectangle Picker => L.Header.Picker(Visible.Count, scrubX, ModEntry.H);
+    Rectangle Picker => L.Header.Picker(Visible.Count, scrubX, L.Canvas.Height);
     int ScrubTab => HeaderLayout.PickAt(Picker, Visible.Count, scrubY);
 
     int MaxTabScroll => L.Header.MaxScroll(Visible.Count);
