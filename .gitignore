@@ -8,3 +8,6 @@ BRIEF.md
 
 # Local build artifact.
 *.zip
+
+# Dev screenshots live on the private dev-refs branch
+devshots/
