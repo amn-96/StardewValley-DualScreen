@@ -19,12 +19,12 @@ namespace DualScreen;
 
 /// <summary>The bottom-screen panels, drawn with the game's own UI sprites on a canvas of half the bottom display's size,
 /// with every rect taken from <see cref="Layouts"/> so they fit both 620x540 and 640x480.</summary>
-public class Panels
+public partial class Panels
 {
     // Choices and Shop aren't in the strip: they take over while that kind of menu is open on top.
-    enum Tab { Today, Gifts, People, Bag, Craft, Aim, Tabs, Choices, Shop, Bundle, Shipped, LevelUp, Saving }
+    enum Tab { Today, Gifts, Here, People, Bag, Craft, Aim, Tabs, Choices, Shop, Bundle, Shipped, LevelUp, Saving }
 
-    static readonly Tab[] Movable = { Tab.Today, Tab.Gifts, Tab.People, Tab.Bag, Tab.Craft, Tab.Aim };
+    static readonly Tab[] Movable = { Tab.Today, Tab.Gifts, Tab.Here, Tab.People, Tab.Bag, Tab.Craft, Tab.Aim };
     // Tabs keep a fixed size (about 24x10 mm on the Thor) and the strip scrolls sideways when they don't fit.
     // Content sits under the header, or starts near the top when a menu takeover hides it (the tabs can't be used then anyway).
     static bool HeaderShown => MenuLayout == null;
@@ -38,7 +38,7 @@ public class Panels
     static readonly Rectangle BoxSrc = new(384, 373, 18, 18), Dice = new(381, 361, 10, 10), Coin = new(193, 373, 9, 10),
         HeartFull = new(211, 428, 7, 6), HeartEmpty = new(218, 428, 7, 6), Gift = new(229, 410, 14, 14),
         CheckOff = new(227, 425, 9, 9), CheckOn = new(236, 425, 9, 9),
-        Calendar = new(48, 384, 16, 16), Backpack = new(4, 371, 8, 10);
+        Calendar = new(48, 384, 16, 16), MapIcon = new(48, 368, 16, 16), Backpack = new(4, 371, 8, 10);
     // The Collections page's side-tab icons.
     static readonly Rectangle ShippedIcon = new(640, 80, 16, 16), FishIcon = new(640, 64, 16, 16), ArtifactIcon = new(656, 64, 16, 16),
         MineralIcon = new(672, 64, 16, 16), CookingIcon = new(688, 64, 16, 16);
@@ -58,8 +58,9 @@ public class Panels
         this.helper = helper;
         this.monitor = monitor;
         config = helper.ReadConfig<ModConfig>();
-        // Drop names this version doesn't know and add any new tabs at the end.
+        // Drop names this version doesn't know; Here goes after Items for configs saved before it existed, other new tabs at the end.
         config.TabOrder = config.TabOrder.Where(n => Enum.TryParse<Tab>(n, out var t) && Movable.Contains(t)).Distinct().ToList();
+        if (!config.TabOrder.Contains(nameof(Tab.Here))) config.TabOrder.Insert(config.TabOrder.IndexOf(nameof(Tab.Gifts)) + 1, nameof(Tab.Here));
         config.TabOrder.AddRange(Movable.Select(t => t.ToString()).Except(config.TabOrder));
         if (Enum.TryParse<Tab>(config.LastTab, out var last) && Visible.Contains(last)) tab = last;
     }
@@ -119,11 +120,6 @@ public class Panels
         for (int i = 0; i < items.Count; i++)
             if (items[i] is Item it) { h.Add(i); h.Add(it.QualifiedItemId); h.Add(it.Stack); h.Add(it.Quality); }
         h.Add(Game1.player.CurrentToolIndex);
-        if (Showing == Tab.Gifts && Game1.player.CurrentTool is FishingRod)
-        {
-            h.Add(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Game1.currentLocation)); h.Add(Game1.timeOfDay); h.Add(Game1.player.fishCaught.Length);
-            if (Game1.currentLocation.GetData()?.FishAreas.Count > 0) h.Add(Game1.player.TilePoint);
-        }
         switch (Showing)
         {
             case Tab.Today:
@@ -138,6 +134,9 @@ public class Panels
                     h.Add(n.Name); h.Add(Game1.dayOfMonth);
                     if (Game1.player.friendshipData.TryGetValue(n.Name, out var f)) { h.Add(f.Points); h.Add(f.GiftsThisWeek); h.Add(f.GiftsToday); }
                 }
+                break;
+            case Tab.Here:
+                AddHereKey(ref h);
                 break;
             case Tab.People:
                 // Location objects by reference: no strings, no walk beyond the once-a-second list.
@@ -234,7 +233,7 @@ public class Panels
                 listTouch = true; scrollingList = headerTouch = scrollingTabs = pressDown = dragging = false;
                 dragFrom = -1;
                 break;
-            case Android.Views.MotionEventActions.Down when Showing is Tab.Craft or Tab.Shop or Tab.People && ListView.Contains(x, y):
+            case Android.Views.MotionEventActions.Down when Showing is Tab.Craft or Tab.Shop or Tab.People or Tab.Here && ListView.Contains(x, y):
                 listStartY = y; listStartValue = gridScroll;
                 listTouch = true; scrollingList = headerTouch = scrollingTabs = false;
                 break;
@@ -334,6 +333,7 @@ public class Panels
         {
             if (shown == Tab.Today) DrawToday(b);
             else if (shown == Tab.Gifts) DrawNearby(b);
+            else if (shown == Tab.Here) DrawHere(b);
             else if (shown == Tab.People) DrawPeople(b);
             else if (shown == Tab.Craft) DrawCraft(b);
             else if (shown == Tab.Tabs) DrawTabSettings(b);
@@ -468,6 +468,7 @@ public class Panels
             case Tab.Tabs: Icon(b, Game1.mouseCursors, new Rectangle(96, 368, 16, 16), x - 2, y - 2, 2.5f); break;
             // The game menu's social tab sprite.
             case Tab.People: Icon(b, Game1.mouseCursors, new Rectangle(32, 368, 16, 16), x - 2, y - 2, 2.5f); break;
+            case Tab.Here: Icon(b, Game1.mouseCursors, MapIcon, x - 2, y - 2, 2.5f); break;
         }
     }
 
@@ -694,8 +695,7 @@ public class Panels
         var left = L.Gifts.Held;
         Card(b, left.X, left.Y, left.Width, left.Height);
         var held = Game1.player.ActiveObject;
-        if (Game1.player.CurrentTool is FishingRod rod) DrawFishing(b, left, rod);
-        else if (held == null || held.bigCraftable.Value)
+        if (held == null || held.bigCraftable.Value)
         {
             float hintY = left.Y + TextTop;
             Wrapped(b, "Hold an item to reveal information about it.", left.X + TextInset, ref hintY, left.Width - 2 * TextInset, Faint, 3);
@@ -752,45 +752,6 @@ public class Panels
         if (npc == null) { Text(b, "Nobody nearby.", new Vector2(right.X + 14, right.Y + 12), Faint); return; }
 
         DrawVillager(b, npc, held, L.Gifts.VillagerAt.X, L.Gifts.VillagerAt.Y);
-    }
-
-    (GameLocation where, string area, int time, uint day, int caught) fishKey;
-    List<(SObject fish, bool isNew, bool bundle)> fishHere = new();
-
-    void RefreshFish()
-    {
-        var where = Game1.currentLocation;
-        where.TryGetFishAreaForTile(Game1.player.Tile, out var area, out _);
-        var key = (where, area, Game1.timeOfDay, Game1.stats.DaysPlayed, Game1.player.fishCaught.Length);
-        if (key == fishKey) return;
-        fishKey = key;
-        fishHere = FishHere.Now(where, area).Take(GiftsLayout.FishMax)
-            .Select(f => (f, !Game1.player.fishCaught.ContainsKey(f.QualifiedItemId), BundlesNeeding(f).Count > 0)).ToList();
-    }
-
-    void DrawFishing(SpriteBatch b, Rectangle left, Tool rod)
-    {
-        RefreshFish();
-        SlotFrame(b, left.X + 14, left.Y + 12, 64);
-        Item(b, rod, left.X + 14, left.Y + 12, 64);
-        float ny = left.Y + 14;
-        Wrapped(b, "Biting now", left.X + 88, ref ny, left.Width - 100, Ink, 1);
-        Wrapped(b, Game1.currentLocation.DisplayName, left.X + 88, ref ny, left.Width - 100, Faint, 2);
-        var at = L.Gifts.Content;
-        if (fishHere.Count == 0) { Text(b, "Nothing biting here now.", new Vector2(at.X, at.Y), Faint); return; }
-        for (int i = 0; i < fishHere.Count; i++)
-        {
-            var cell = L.Gifts.Fish(i);
-            SlotFrame(b, cell.X, cell.Y, GiftsLayout.FishCell);
-            Item(b, fishHere[i].fish, cell.X + 2, cell.Y + 2, GiftsLayout.FishCell - 4);
-            if (fishHere[i].bundle) b.Draw(Game1.mouseCursors, cell, new Rectangle(194, 388, 16, 16), Color.LimeGreen);
-            if (fishHere[i].isNew) Icon(b, Game1.mouseCursors, FishIcon, cell.Right - 14, cell.Y - 2, 0.875f);
-        }
-        var legend = L.Gifts.FishLegend;
-        Icon(b, Game1.mouseCursors, FishIcon, legend.X, legend.Y + 4, 1);
-        Text(b, "Not caught", new Vector2(legend.X + 20, legend.Y), Faint);
-        b.Draw(Game1.mouseCursors, new Rectangle(legend.X + 128, legend.Y + 4, 18, 18), new Rectangle(194, 388, 16, 16), Color.LimeGreen);
-        Text(b, "Bundle", new Vector2(legend.X + 152, legend.Y), Faint);
     }
 
     /// <summary>Portrait, hearts, this week's gifts, the held item's reaction and loved items, from (ox, oy).</summary>
@@ -856,7 +817,7 @@ public class Panels
         var picked = headPick;
         headPick = null;
         // lovedBy/likedBy outlive the held item, so only hit-test them while they're drawn.
-        bool headsShown = Game1.player.CurrentTool is not FishingRod && Game1.player.ActiveObject is { bigCraftable.Value: false } && cropPlan == null;
+        bool headsShown = Game1.player.ActiveObject is { bigCraftable.Value: false } && cropPlan == null;
         if (!headsShown) return;
         foreach (var (npcs, at) in new[] { (lovedBy, lovesAt), (likedBy, likesAt) })
             for (int i = 0; i < Math.Min(npcs.Count, MaxHeads); i++)
@@ -1127,7 +1088,7 @@ public class Panels
         {
             IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, r.X, r.Y, r.Width, r.Height, on ? Color.White : new Color(200, 160, 120), 2f, false);
             if (icon) Icon(b, Game1.mouseCursors, Gift, r.X + 16, r.Y + 13, 2);
-            else Icon(b, Game1.mouseCursors, new Rectangle(48, 368, 16, 16), r.X + 12, r.Y + 10, 2);
+            else Icon(b, Game1.mouseCursors, MapIcon, r.X + 12, r.Y + 10, 2);
             Text(b, label, new Vector2(r.X + 56, r.Y + 14), on ? Ink : Faint);
         }
 
@@ -1949,10 +1910,11 @@ public class Panels
     int MaxGridScroll => InfoOpen ? Math.Max(0, infoSize.Y + 16 - InfoView.Height)
         : Showing == Tab.People
         ? Math.Max(0, People().Count * PeopleLayout.RowH - L.People.List.Height)
+        : Showing == Tab.Here ? Math.Max(0, hereHeight - L.Here.View.Height)
         : Math.Max(0, (GridCount + RecipeCols - 1) / RecipeCols * RecipeStep - GridView.Height);
 
     /// <summary>The scrolling window of whichever list is showing.</summary>
-    Rectangle ListView => Showing == Tab.People ? L.People.List : GridView;
+    Rectangle ListView => Showing == Tab.People ? L.People.List : Showing == Tab.Here ? L.Here.View : GridView;
 
     /// <summary>Known crafting recipes in the game's own order, rebuilt only when you learn one.</summary>
     void RefreshRecipes()

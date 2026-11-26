@@ -14,6 +14,7 @@ public sealed class Layouts
     public readonly HeaderLayout Header;
     public readonly TodayLayout Today;
     public readonly GiftsLayout Gifts;
+    public readonly HereLayout Here;
     public readonly PeopleLayout People;
     public readonly CraftLayout Craft;
     public readonly TabSettingsLayout TabSettings;
@@ -36,6 +37,7 @@ public sealed class Layouts
         Header = new(w);
         Today = new(w, h);
         Gifts = new(w, h);
+        Here = new(w, h);
         People = new(w, h);
         Craft = new(w, h);
         TabSettings = new(w, h, tabSettingRows);
@@ -121,10 +123,9 @@ public sealed class GiftsLayout
     // Heads stay at a crisp 2x (32 px); the 40 px cell is the touch target and room for the selection frame.
     public const int HeadCell = 40, HeadsPerRow = 6, HeadRows = 2;
     public readonly Rectangle Held, Nearest;
-    public const int FishCols = 5, FishCell = 44, FishGap = 4, FishMax = 25;
     // Animal rows: name, 5 hearts, then the petted / fed / produce columns, at these x offsets from the row.
     public const int AnimalRowH = 26, AnimalMax = 12, AnimalNameW = 96, AnimalHeartsX = 100, AnimalPetX = 186, AnimalFedX = 216, AnimalItemX = 246;
-    public readonly Point VillagerAt, Content, FishLegend;
+    public readonly Point VillagerAt, Content;
 
     public GiftsLayout(int w, int h)
     {
@@ -134,20 +135,46 @@ public sealed class GiftsLayout
         Nearest = area;
         VillagerAt = new(Nearest.X + TextInset, Nearest.Y + TextTop);
         Content = new(Held.X + TextInset, Held.Y + 86);
-        FishLegend = new(Content.X, Held.Bottom - TextInset - 26);
     }
 
     /// <summary>Row i under the animal card's header line; row <see cref="AnimalMax"/> is the footer.</summary>
     public Rectangle AnimalRow(int i) => Cell(new Point(VillagerAt.X, VillagerAt.Y + 28), 1, i, Nearest.Width - 2 * TextInset, AnimalRowH);
-
-    /// <summary>Fish i of the catchable-here grid, which takes the loves/likes area.</summary>
-    public Rectangle Fish(int i) => Cell(Content, FishCols, i, FishCell, FishCell, FishGap, FishGap);
 
     /// <summary>Height of a loves/likes block: label, then the heads' rows (or one "Nobody" line).</summary>
     public static int HeadsHeight(int count) => 26 + (count == 0 ? 30 : (Math.Min(count, HeadsPerRow * HeadRows) + HeadsPerRow - 1) / HeadsPerRow * HeadCell);
 
     /// <summary>Head i of a loves/likes row whose label is at <paramref name="label"/>.</summary>
     public static Rectangle Head(Point label, int i) => Cell(new Point(label.X - 4, label.Y + 26), HeadsPerRow, i, HeadCell, HeadCell);
+}
+
+public sealed class HereLayout
+{
+    public const int RowH = 36, HeaderH = 30, SectionGap = 8, IconW = 40, ColW = 64, FishCell = 44, FishGap = 4;
+    public readonly Rectangle Card, View;
+    public readonly int FishCols;
+
+    public HereLayout(int w, int h)
+    {
+        Card = Page(w, h);
+        Card.Height -= Pad;
+        View = new(Card.X + TextInset, Card.Y + TextTop, Card.Width - 2 * TextInset, Card.Height - TextTop - TextInset);
+        FishCols = View.Width / (FishCell + FishGap);
+    }
+
+    /// <summary>A full-width row whose top is at <paramref name="y"/>.</summary>
+    public Rectangle Row(int y) => new(View.X, y, View.Width, RowH);
+
+    /// <summary>Column i of <paramref name="cols"/> equal columns packed against a row's right edge.</summary>
+    public static Rectangle Col(Rectangle row, int cols, int i) => new(row.Right - (cols - i) * ColW, row.Y, ColW, row.Height);
+
+    /// <summary>What's left of a row for a name after its icon, <paramref name="cols"/> columns and <paramref name="extra"/> px more.</summary>
+    public static int NameW(Rectangle row, int cols, int extra = 0) => row.Width - IconW - cols * ColW - extra;
+
+    /// <summary>Fish i of a grid whose top is at <paramref name="y"/>.</summary>
+    public Rectangle Fish(int y, int i) => Cell(new Point(View.X, y), FishCols, i, FishCell, FishCell, FishGap, FishGap);
+
+    /// <summary>Villager i of three columns of rows, the first row's top at <paramref name="y"/>.</summary>
+    public Rectangle Villager(int y, int i) => Cell(new Point(View.X, y), 3, i, View.Width / 3, RowH);
 }
 
 public sealed class PeopleLayout

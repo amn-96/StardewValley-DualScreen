@@ -303,7 +303,7 @@ public class ModEntry : Mod
 /// <summary>Saved to config.json: tab order, hidden tabs and the tab last open.</summary>
 public class ModConfig
 {
-    public List<string> TabOrder { get; set; } = new() { "Today", "Gifts", "People", "Bag", "Craft", "Aim" };
+    public List<string> TabOrder { get; set; } = new() { "Today", "Gifts", "Here", "People", "Bag", "Craft", "Aim" };
     public List<string> HiddenTabs { get; set; } = new();
     public string LastTab { get; set; } = "Today";
     /// <summary>Write performance numbers to the SMAPI log every 10 s (for troubleshooting stutter).</summary>

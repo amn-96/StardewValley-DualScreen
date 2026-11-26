@@ -8,7 +8,7 @@ namespace DualScreen.Tests;
 
 public class LayoutTests
 {
-    const int MinTarget = 40;
+    const int MinTarget = 40, TabCount = 7;
 
     /// <summary>One screen's rects: blocks sit side by side, groups are children laid out inside a parent,
     /// targets are everything tappable. Blocks and group parents must fit the canvas; group kids stay inside their parent.</summary>
@@ -42,9 +42,17 @@ public class LayoutTests
                 new Rectangle[0], UnderHeader: true),
             new Screen("Gifts", new[] { l.Gifts.Held, l.Gifts.Nearest },
                 new[] { (l.Gifts.Held, Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)).Concat(Range(12, i => GiftsLayout.Head(new Point(l.Gifts.Content.X, l.Gifts.Content.Y + 34 + GiftsLayout.HeadsHeight(12) + 8), i))).ToArray()),
-                    (l.Gifts.Nearest, Range(GiftsLayout.AnimalMax + 1, l.Gifts.AnimalRow)),
-                    (l.Gifts.Held, Range(GiftsLayout.FishMax, l.Gifts.Fish).Append(new Rectangle(l.Gifts.FishLegend.X, l.Gifts.FishLegend.Y, 200, 26)).ToArray()) },
+                    (l.Gifts.Nearest, Range(GiftsLayout.AnimalMax + 1, l.Gifts.AnimalRow)) },
+
                 Range(12, i => GiftsLayout.Head(l.Gifts.Content, i)), UnderHeader: true),
+            new Screen("Here", new[] { l.Here.Card },
+                new[]
+                {
+                    (l.Here.Card, new[] { l.Here.View }),
+                    (l.Here.View, Range(40, i => l.Here.Fish(l.Here.View.Y, i)).Where(r => l.Here.View.Contains(r)).ToArray()),
+                    (l.Here.View, Range(9, i => l.Here.Villager(l.Here.View.Y, i))),
+                },
+                new Rectangle[0], UnderHeader: true),
             new Screen("People",
                 new[] { people.ListCard, people.Detail },
                 new[] { (people.ListCard, new[] { people.List }), (people.Detail, new[] { people.MapTab, people.GiftsTab, people.Map, people.Villager }) },
@@ -54,9 +62,9 @@ public class LayoutTests
                 new[] { (craft.GridCard, new[] { craft.Grid }), (craft.Detail, Range(6, craft.Ingredient).Append(craft.CraftButton).ToArray()) },
                 new[] { craft.CraftButton }, UnderHeader: true),
             new Screen("TabSettings",
-                Range(6, tabs.Row),
-                Enumerable.Range(0, 6).Select(i => (tabs.Row(i), new[] { tabs.Show(i), tabs.Up(i), tabs.Down(i) })).ToArray(),
-                Range(6, tabs.Show).Concat(Range(6, tabs.Up)).Concat(Range(6, tabs.Down)).ToArray(), UnderHeader: true),
+                Range(TabCount, tabs.Row),
+                Enumerable.Range(0, TabCount).Select(i => (tabs.Row(i), new[] { tabs.Show(i), tabs.Up(i), tabs.Down(i) })).ToArray(),
+                Range(TabCount, tabs.Show).Concat(Range(TabCount, tabs.Up)).Concat(Range(TabCount, tabs.Down)).ToArray(), UnderHeader: true),
             new Screen("Bag",
                 new[] { bag.Slots, bag.Stack, bag.Held },
                 new[] { (bag.Slots, Range(36, bag.Slot)) },
@@ -122,11 +130,11 @@ public class LayoutTests
 
     public static IEnumerable<object[]> Cases() =>
         from size in new[] { (620, 540), (640, 480) }
-        let screens = Screens(new Layouts(size.Item1, size.Item2, 6, 4))
+        let screens = Screens(new Layouts(size.Item1, size.Item2, TabCount, 4))
         from screen in screens
         select new object[] { size.Item1, size.Item2, screen.Name };
 
-    static Screen Find(int w, int h, string name) => Screens(new Layouts(w, h, 6, 4)).Single(s => s.Name == name);
+    static Screen Find(int w, int h, string name) => Screens(new Layouts(w, h, TabCount, 4)).Single(s => s.Name == name);
 
     static void NoOverlaps(string where, IReadOnlyList<Rectangle> rects)
     {
@@ -177,7 +185,7 @@ public class LayoutTests
     [Fact]
     public void Shop_at_thor_size_matches_the_old_rects()
     {
-        var shop = new Layouts(620, 540, 6, 4).Shop;
+        var shop = new Layouts(620, 540, TabCount, 4).Shop;
         Assert.Equal(WasShop(8, 58, 604, 196), shop.GridCard);
         Assert.Equal(WasShop(16, 68, 580, 174), shop.Grid);
         Assert.Equal(WasShop(8, 262, 604, 132), shop.Info);
@@ -199,7 +207,7 @@ public class LayoutTests
     [Fact]
     public void Bag_and_storage_at_thor_size_match_the_old_rects()
     {
-        var layouts = new Layouts(620, 540, 6, 4);
+        var layouts = new Layouts(620, 540, TabCount, 4);
         // Bag lives under the header: content shifted down by 70 - 58.
         Rectangle WasBag(int x, int y, int w, int h) => new(x, y + 12, w, h);
         Assert.Equal(new[] { WasBag(16, 66, 49, 60), WasBag(16, 134, 49, 60), WasBag(16, 194, 49, 60) }, new[] { layouts.Bag.Slot(0), layouts.Bag.Slot(12), layouts.Bag.Slot(24) });
