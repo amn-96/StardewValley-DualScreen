@@ -36,7 +36,6 @@ public partial class Panels
 
     // A tab with something here pulses once a second; 10 redraws a second is smooth enough for a slow fade.
     const int GlowInterval = 6;
-    static readonly Color IdleTab = new(200, 160, 120), GlowTab = new(255, 236, 150);
 
     static float Pulse => 0.5f + 0.5f * MathF.Sin(Game1.ticks / 60f * MathF.Tau);
 
@@ -102,8 +101,8 @@ public partial class Panels
     int ColumnHeader(SpriteBatch b, int y, string title, string[] labels)
     {
         var row = L.Here.Row(y);
-        Text(b, title, new Vector2(row.X, y), Faint);
-        for (int i = 0; i < labels.Length; i++) TextIn(b, labels[i], HereLayout.Col(row, labels.Length, i), 0, Faint);
+        Text(b, title, new Vector2(row.X, y), Pal.Faint);
+        for (int i = 0; i < labels.Length; i++) TextIn(b, labels[i], HereLayout.Col(row, labels.Length, i), 0, Pal.Faint);
         return y + HereLayout.HeaderH;
     }
 
@@ -133,12 +132,12 @@ public partial class Panels
         }
         var footer = here.Row(y);
         int floor = OnFloor(house);
-        if (floor > 0) Text(b, $"{floor} on the floor to pick up", new Vector2(footer.X, y + 4), Faint);
+        if (floor > 0) Text(b, $"{floor} on the floor to pick up", new Vector2(footer.X, y + 4), Pal.Faint);
         var farm = Game1.getFarm();
         string hayText = $"{farm.piecesOfHay.Value}/{farm.GetHayCapacity()}";
         float hayX = footer.Right - Game1.smallFont.MeasureString(hayText).X;
         Item(b, Cached("(O)178"), (int)hayX - 32, y + 2, 28);
-        Text(b, hayText, new Vector2(hayX, y + 4), farm.piecesOfHay.Value > 0 ? Ink : Color.DarkRed);
+        Text(b, hayText, new Vector2(hayX, y + 4), farm.piecesOfHay.Value > 0 ? Pal.Ink : Pal.Bad);
         return y + HereLayout.RowH + HereLayout.SectionGap;
     }
 
@@ -166,7 +165,7 @@ public partial class Panels
             int killed = Killed(goal);
             bool done = killed >= goal.Count;
             DrawTableRow(b, y, goal.RewardItemId == null ? null : Cached(ItemRegistry.QualifyItemId(goal.RewardItemId)), TokenParser.ParseText(goal.DisplayName), SlayerCols.Length,
-                ($"{Math.Min(killed, goal.Count)}/{goal.Count}", done ? Color.DarkGreen : Ink));
+                ($"{Math.Min(killed, goal.Count)}/{goal.Count}", done ? Pal.Good : Pal.Ink));
             if (done)
             {
                 var reward = HereLayout.Col(L.Here.Row(y), SlayerCols.Length, 1);
@@ -198,8 +197,8 @@ public partial class Panels
             foreach (var group in summary.Crops)
             {
                 var crop = Cached("(O)" + group.HarvestId);
-                DrawTableRow(b, y, crop, crop.DisplayName, CropCols.Length, (group.Count.ToString(), Ink), (NonZero(group.Ready), Color.DarkGreen),
-                    (NonZero(group.Dry), Color.DarkRed), (group.Days >= 0 ? group.Days + "d" : null, Ink), (NonZero(group.Dead), Faint));
+                DrawTableRow(b, y, crop, crop.DisplayName, CropCols.Length, (group.Count.ToString(), Pal.Ink), (NonZero(group.Ready), Pal.Good),
+                    (NonZero(group.Dry), Pal.Bad), (group.Days >= 0 ? group.Days + "d" : null, Pal.Ink), (NonZero(group.Dead), Pal.Faint));
                 y += HereLayout.RowH;
             }
             y += HereLayout.SectionGap;
@@ -210,7 +209,7 @@ public partial class Panels
             foreach (var group in summary.Trees)
             {
                 DrawTableRow(b, y, Cached("(O)" + group.SaplingId), TokenParser.ParseText(Game1.fruitTreeData[group.SaplingId].DisplayName),
-                    TreeCols.Length, (group.Count.ToString(), Ink), (NonZero(group.Fruit), Color.DarkGreen), (NonZero(group.Young), Ink), (group.Young > 0 ? group.Days + "d" : null, Ink));
+                    TreeCols.Length, (group.Count.ToString(), Pal.Ink), (NonZero(group.Fruit), Pal.Good), (NonZero(group.Young), Pal.Ink), (group.Young > 0 ? group.Days + "d" : null, Pal.Ink));
                 y += HereLayout.RowH;
             }
             y += HereLayout.SectionGap;
@@ -237,7 +236,7 @@ public partial class Panels
         RefreshFish();
         if (fishHere.Count == 0) return y;
         var here = L.Here;
-        Text(b, "Fish biting now", new Vector2(here.View.X, y), Faint);
+        Text(b, "Fish biting now", new Vector2(here.View.X, y), Pal.Faint);
         y += HereLayout.HeaderH;
         for (int i = 0; i < fishHere.Count; i++)
         {
@@ -251,10 +250,10 @@ public partial class Panels
         int x = here.View.X;
         Icon(b, Game1.mouseCursors, FishIcon, x, y + 4, 1);
         x += 20;
-        Text(b, "Not caught", new Vector2(x, y), Faint);
+        Text(b, "Not caught", new Vector2(x, y), Pal.Faint);
         x += (int)Game1.smallFont.MeasureString("Not caught").X + 24;
         b.Draw(Game1.mouseCursors, new Rectangle(x, y + 4, 18, 18), new Rectangle(194, 388, 16, 16), Color.LimeGreen);
-        Text(b, "Bundle", new Vector2(x + 24, y), Faint);
+        Text(b, "Bundle", new Vector2(x + 24, y), Pal.Faint);
         return y + HereLayout.RowH + HereLayout.SectionGap;
     }
 
@@ -264,10 +263,10 @@ public partial class Panels
         var villagers = People().Where(v => v.currentLocation == Game1.currentLocation).ToList();
         if (villagers.Count == 0)
         {
-            Text(b, "Nothing special here.", new Vector2(here.View.X, y), Faint);
+            Text(b, "Nothing special here.", new Vector2(here.View.X, y), Pal.Faint);
             return y + HereLayout.HeaderH;
         }
-        Text(b, "Here with you", new Vector2(here.View.X, y), Faint);
+        Text(b, "Here with you", new Vector2(here.View.X, y), Pal.Faint);
         y += HereLayout.HeaderH;
         for (int i = 0; i < villagers.Count; i++)
         {
@@ -300,14 +299,14 @@ public partial class Panels
     /// <summary>Whether the door lets you in right now, by the same rules as GameLocation.lockedDoorWarp.</summary>
     static (string text, Color color) DoorStatus(GameLocation where, ShopDoor door)
     {
-        if (GameLocation.AreStoresClosedForFestival() && where.InValleyContext()) return ("Closed for the festival", Color.DarkRed);
+        if (GameLocation.AreStoresClosedForFestival() && where.InValleyContext()) return ("Closed for the festival", Pal.Bad);
         if (door.Location == "SeedShop" && Game1.shortDayNameFromDayOfSeason(Game1.dayOfMonth) == "Wed" && !Utility.HasAnyPlayerSeenEvent("191393") && !Game1.player.HasTownKey)
-            return ("Closed Wednesdays", Color.DarkRed);
-        if (Game1.player.HasTownKey) return ("Open (town key)", Color.DarkGreen);
+            return ("Closed Wednesdays", Pal.Bad);
+        if (Game1.player.HasTownKey) return ("Open (town key)", Pal.Good);
         int open = door.Location == "FishShop" && Game1.player.mailReceived.Contains("willyHours") ? 800 : door.Open;
-        if (Game1.timeOfDay < open) return ($"Opens {Game1.getTimeOfDayString(open)}", Faint);
-        if (Game1.timeOfDay >= door.Close) return ("Closed for today", Faint);
-        return ($"Open until {Game1.getTimeOfDayString(door.Close)}", Color.DarkGreen);
+        if (Game1.timeOfDay < open) return ($"Opens {Game1.getTimeOfDayString(open)}", Pal.Faint);
+        if (Game1.timeOfDay >= door.Close) return ("Closed for today", Pal.Faint);
+        return ($"Open until {Game1.getTimeOfDayString(door.Close)}", Pal.Good);
     }
 
     int DrawShops(SpriteBatch b, int y)
@@ -316,7 +315,7 @@ public partial class Panels
         var doors = ShopDoors(where);
         if (doors.Count == 0) return y;
         var here = L.Here;
-        Text(b, "Shops", new Vector2(here.View.X, y), Faint);
+        Text(b, "Shops", new Vector2(here.View.X, y), Pal.Faint);
         y += HereLayout.HeaderH;
         foreach (var door in doors)
         {

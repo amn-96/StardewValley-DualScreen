@@ -43,9 +43,7 @@ public partial class Panels
     static readonly Rectangle ShippedIcon = new(640, 80, 16, 16), FishIcon = new(640, 64, 16, 16), ArtifactIcon = new(656, 64, 16, 16),
         MineralIcon = new(672, 64, 16, 16), CookingIcon = new(688, 64, 16, 16);
 
-    static readonly Color Ink = new(86, 22, 12);
-    static readonly Color Paper = new(255, 214, 147);
-    static readonly Color Faint = new(150, 90, 60);
+    static Palette Pal = Palette.Light;
 
     Tab tab = Tab.Today;
     Texture2D logo;
@@ -63,7 +61,15 @@ public partial class Panels
         if (!config.TabOrder.Contains(nameof(Tab.Here))) config.TabOrder.Insert(config.TabOrder.IndexOf(nameof(Tab.Gifts)) + 1, nameof(Tab.Here));
         config.TabOrder.AddRange(Movable.Select(t => t.ToString()).Except(config.TabOrder));
         if (Enum.TryParse<Tab>(config.LastTab, out var last) && Visible.Contains(last)) tab = last;
+        UpdateTheme();
     }
+
+    static readonly string[] Themes = { "Auto", "Light", "Dark" };
+
+    void UpdateTheme() => Pal = config.Theme == "Dark" || config.Theme == "Auto" && SystemNightMode ? Palette.Dark : Palette.Light;
+
+    static bool SystemNightMode =>
+        (Microsoft.Xna.Framework.Game.Activity.Resources.Configuration.UiMode & Android.Content.Res.UiMode.NightMask) == Android.Content.Res.UiMode.NightYes;
 
     /// <summary>Tabs in the strip, in the player's order; the Tabs settings tab is always last.</summary>
     List<Tab> Visible => config.TabOrder.Where(n => !config.HiddenTabs.Contains(n)).Select(Enum.Parse<Tab>).Append(Tab.Tabs).ToList();
@@ -118,7 +124,7 @@ public partial class Panels
         for (int i = 0; i < items.Count; i++)
             if (items[i] is Item it) { h.Add(i); h.Add(it.QualifiedItemId); h.Add(it.Stack); h.Add(it.Quality); }
         h.Add(Game1.player.CurrentToolIndex);
-        h.Add(hereHasContent);
+        h.Add(hereHasContent); h.Add(Pal.IsDark);
         if (SkillsOpen) AddSkillsKey(ref h);
         switch (Showing)
         {
@@ -347,7 +353,7 @@ public partial class Panels
             return;
         }
 
-        b.Draw(Game1.staminaRect, L.Canvas, Paper);
+        b.Draw(Game1.staminaRect, L.Canvas, Pal.Page);
         if (shown == Tab.Aim) DrawAim(b);
         else
         {
@@ -443,22 +449,22 @@ public partial class Panels
     void DrawHeader(SpriteBatch b, Tab shown)
     {
         var bar = L.Header.Bar;
-        b.Draw(Game1.staminaRect, bar, new Color(214, 147, 86));
-        b.Draw(Game1.staminaRect, new Rectangle(0, TabH - 2, bar.Width, 2), Ink);
+        b.Draw(Game1.staminaRect, bar, Pal.Bar);
+        b.Draw(Game1.staminaRect, new Rectangle(0, TabH - 2, bar.Width, 2), Pal.Ink);
         var visible = Visible;
         for (int i = 0; i < visible.Count; i++)
         {
             bool on = scrubbing && ScrubTab >= 0 ? i == ScrubTab : visible[i] == shown;
             var tabRect = L.Header.Tab(i);
             int x = tabRect.X - tabScroll, y = on ? 6 : 2;
-            var tint = on ? Color.White : visible[i] == Tab.Here && hereHasContent ? Color.Lerp(IdleTab, GlowTab, 0.5f * Pulse) : IdleTab;
-            IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, x, y, tabRect.Width, tabRect.Height, tint, 2f, false);
+            var tint = on ? Pal.Card : visible[i] == Tab.Here && hereHasContent ? Color.Lerp(Pal.IdleTab, Pal.GlowTab, 0.5f * Pulse) : Pal.IdleTab;
+            Box(b, BoxSrc, x, y, tabRect.Width, tabRect.Height, tint, 2f);
             TabIcon(b, visible[i], x + 12, y + 12);
-            Text(b, Label(visible[i].ToString()), new Vector2(x + 56, y + 16), on ? Ink : Faint);
+            Text(b, Label(visible[i].ToString()), new Vector2(x + 56, y + 16), on ? Pal.Ink : Pal.Faint);
         }
 
         // Edge arrows over a fade, only on sides that have more tabs to scroll to.
-        var bg = new Color(214, 147, 86);
+        var bg = Pal.Bar;
         for (int side = 0; side < 2; side++)
         {
             if (side == 0 ? tabScroll <= 0 : tabScroll >= MaxTabScroll) continue;
@@ -476,9 +482,9 @@ public partial class Panels
         for (int i = 0; i < visible.Count; i++)
         {
             var row = HeaderLayout.PickRow(picker, visible.Count, i);
-            if (i == ScrubTab) b.Draw(Game1.staminaRect, row, GlowTab * 0.6f);
+            if (i == ScrubTab) b.Draw(Game1.staminaRect, row, Pal.GlowTab * 0.6f);
             TabIcon(b, visible[i], row.X + 4, row.Center.Y - 16);
-            Text(b, Label(visible[i].ToString()), new Vector2(row.X + 44, row.Center.Y - 13), i == ScrubTab ? Ink : Faint);
+            Text(b, Label(visible[i].ToString()), new Vector2(row.X + 44, row.Center.Y - 13), i == ScrubTab ? Pal.Ink : Pal.Faint);
         }
     }
 
@@ -516,13 +522,23 @@ public partial class Panels
 
     /// <summary>The game's tooltip box, used as a card frame.</summary>
     static void Card(SpriteBatch b, int x, int y, int w, int h) =>
-        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, x, y, w, h, Color.White, 2f, false);
+        Box(b, BoxSrc, x, y, w, h, Pal.Card, 2f);
+
+    /// <summary>Light draws the game's tooltip box tinted. Dark tints the wood frame down and paints the parchment inside over
+    /// with <paramref name="tint"/>; the rim is the frame's own border (a third of a corner cell, which is a third of the source).</summary>
+    static void Box(SpriteBatch b, Rectangle src, int x, int y, int w, int h, Color tint, float scale)
+    {
+        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, src, x, y, w, h, Pal.IsDark ? Pal.Frame : tint, scale, false);
+        if (!Pal.IsDark) return;
+        int rim = (int)(src.Width / 6f * scale);
+        b.Draw(Game1.staminaRect, new Rectangle(x + rim, y + rim, w - 2 * rim, h - 2 * rim), tint);
+    }
 
     static void SlotFrame(SpriteBatch b, int x, int y, int size) =>
-        b.Draw(Game1.menuTexture, new Rectangle(x, y, size, size), new Rectangle(128, 128, 64, 64), Color.White);
+        b.Draw(Game1.menuTexture, new Rectangle(x, y, size, size), new Rectangle(128, 128, 64, 64), Pal.Frame);
 
     static void Text(SpriteBatch b, string s, Vector2 at, Color? c = null) =>
-        b.DrawString(Game1.smallFont, s, at, c ?? Ink);
+        b.DrawString(Game1.smallFont, s, at, c ?? Pal.Ink);
 
     static float Line => Game1.smallFont.LineSpacing;
 
@@ -596,26 +612,26 @@ public partial class Panels
         var luck = today.Stat(0);
         Card(b, luck.X, luck.Y, luck.Width, luck.Height);
         Icon(b, Game1.mouseCursors, Dice, luck.X + 14, luck.Y + 16, 4);
-        Text(b, "Luck", new Vector2(luck.X + 62, luck.Y + Layout.TextTop), Faint);
+        Text(b, "Luck", new Vector2(luck.X + 62, luck.Y + Layout.TextTop), Pal.Faint);
         Text(b, Luck(Game1.player.DailyLuck), new Vector2(luck.X + 62, luck.Y + TodayLayout.StatLine2), LuckColor(Game1.player.DailyLuck));
 
         var player = today.Stat(1);
         Card(b, player.X, player.Y, player.Width, player.Height);
         DrawFarmer(b, Game1.player, new Point(player.X + 14, player.Y + (player.Height - 64) / 2), 0.5f);
         int nameW = player.Width - 58 - Layout.TextInset;
-        Text(b, Fit(Game1.player.getTitle(), nameW), new Vector2(player.X + 58, player.Y + Layout.TextTop), Faint);
+        Text(b, Fit(Game1.player.getTitle(), nameW), new Vector2(player.X + 58, player.Y + Layout.TextTop), Pal.Faint);
         Text(b, Fit(Game1.player.Name, nameW), new Vector2(player.X + 58, player.Y + TodayLayout.StatLine2));
 
         var tomorrow = today.Stat(2);
         Card(b, tomorrow.X, tomorrow.Y, tomorrow.Width, tomorrow.Height);
         WeatherIcon(b, TomorrowIcon(Game1.weatherForTomorrow), tomorrow.X + 12, tomorrow.Y + 22, 3);
-        Text(b, "Tomorrow", new Vector2(tomorrow.X + 58, tomorrow.Y + Layout.TextTop), Faint);
+        Text(b, "Tomorrow", new Vector2(tomorrow.X + 58, tomorrow.Y + Layout.TextTop), Pal.Faint);
         Text(b, Weather(Game1.weatherForTomorrow), new Vector2(tomorrow.X + 58, tomorrow.Y + TodayLayout.StatLine2));
 
         // Row 2: what's on in the next few days.
         var coming = today.Coming;
         Card(b, coming.X, coming.Y, coming.Width, coming.Height);
-        Text(b, "Coming up", new Vector2(coming.X + Layout.TextInset, coming.Y + Layout.TextTop), Faint);
+        Text(b, "Coming up", new Vector2(coming.X + Layout.TextInset, coming.Y + Layout.TextTop), Pal.Faint);
         float y = coming.Y + today.EventTop;
         foreach (var (icon, line) in Events().Take(today.EventCount))
         {
@@ -627,7 +643,7 @@ public partial class Panels
         // Row 3: birthdays this week, two compact rows of two.
         var birthdays = today.Birthdays;
         Card(b, birthdays.X, birthdays.Y, birthdays.Width, birthdays.Height);
-        Text(b, "Birthdays this week", new Vector2(birthdays.X + Layout.TextInset, birthdays.Y + Layout.TextTop), Faint);
+        Text(b, "Birthdays this week", new Vector2(birthdays.X + Layout.TextInset, birthdays.Y + Layout.TextTop), Pal.Faint);
         var soon = Birthdays().Take(4).ToList();
         if (soon.Count == 0) Text(b, "None", new Vector2(birthdays.X + Layout.TextInset, birthdays.Y + Layout.TextTop + 30));
         for (int i = 0; i < soon.Count; i++)
@@ -638,7 +654,7 @@ public partial class Panels
             Text(b, npc.displayName, new Vector2(row.X + 40, row.Y + 4));
             bool gifted = Game1.player.friendshipData.TryGetValue(npc.Name, out var f) && f.GiftsToday > 0;
             string when = inDays switch { 0 => "Today!", 1 => "Tomorrow", _ => $"In {inDays} days" };
-            RightText(b, when, today.Mark(i).X - 6, row.Y + 4, inDays == 0 && !gifted ? Color.DarkRed : Faint);
+            RightText(b, when, today.Mark(i).X - 6, row.Y + 4, inDays == 0 && !gifted ? Pal.Bad : Pal.Faint);
             if (inDays == 0) Icon(b, Game1.mouseCursors, gifted ? CheckOn : Gift, today.Mark(i).X, today.Mark(i).Y, 2);
         }
     }
@@ -654,7 +670,7 @@ public partial class Panels
         _ => "Very bad",
     };
 
-    static Color LuckColor(double luck) => luck > 0.02 ? Color.DarkGreen : luck < -0.02 ? Color.DarkRed : Ink;
+    static Color LuckColor(double luck) => luck > 0.02 ? Pal.Good : luck < -0.02 ? Pal.Bad : Pal.Ink;
 
     static string Weather(string w) => w switch
     {
@@ -732,7 +748,7 @@ public partial class Panels
         if (held == null || held.bigCraftable.Value)
         {
             float hintY = left.Y + TextTop;
-            Wrapped(b, "Hold an item to reveal information about it.", left.X + TextInset, ref hintY, left.Width - 2 * TextInset, Faint, 3);
+            Wrapped(b, "Hold an item to reveal information about it.", left.X + TextInset, ref hintY, left.Width - 2 * TextInset, Pal.Faint, 3);
         }
         else
         {
@@ -740,24 +756,24 @@ public partial class Panels
             SlotFrame(b, left.X + 14, left.Y + 12, 64);
             Item(b, held, left.X + 14, left.Y + 12, 64);
             float ny = left.Y + 14;
-            Wrapped(b, held.DisplayName, left.X + 88, ref ny, left.Width - 100, Ink, 2);
+            Wrapped(b, held.DisplayName, left.X + 88, ref ny, left.Width - 100, Pal.Ink, 2);
             Icon(b, Game1.mouseCursors, Coin, left.X + 88, left.Y + 64, 2);
             Text(b, held.sellToStorePrice().ToString(), new Vector2(left.X + 110, left.Y + 60));
             float top = L.Gifts.Content.Y;
             if (CollectionGoal(held) is var (goalIcon, goalText))
             {
                 Icon(b, Game1.mouseCursors, goalIcon, L.Gifts.Content.X, (int)top, 2);
-                Text(b, goalText + " yet", new Vector2(L.Gifts.Content.X + 40, top + 4), Faint);
+                Text(b, goalText + " yet", new Vector2(L.Gifts.Content.X + 40, top + 4), Pal.Faint);
                 top += 34;
             }
 
             if (cropPlan != null)
             {
                 int cropW = left.Width - 2 * Layout.TextInset, cx = L.Gifts.Content.X;
-                Wrapped(b, "Grows in " + cropPlan.Seasons, cx, ref top, cropW, Ink, 2);
-                Wrapped(b, cropPlan.Days + " (base)", cx, ref top, cropW, Ink, 1);
-                Wrapped(b, cropPlan.Ready, cx, ref top, cropW, Color.DarkGreen, 1);
-                if (cropPlan.Warning != null) Wrapped(b, cropPlan.Warning, cx, ref top, cropW, Color.DarkRed, 2);
+                Wrapped(b, "Grows in " + cropPlan.Seasons, cx, ref top, cropW, Pal.Ink, 2);
+                Wrapped(b, cropPlan.Days + " (base)", cx, ref top, cropW, Pal.Ink, 1);
+                Wrapped(b, cropPlan.Ready, cx, ref top, cropW, Pal.Good, 1);
+                if (cropPlan.Warning != null) Wrapped(b, cropPlan.Warning, cx, ref top, cropW, Pal.Bad, 2);
                 top += 8;
             }
             else
@@ -773,7 +789,7 @@ public partial class Panels
             {
                 // Whatever room the rows above left, so it never runs past the card.
                 int lines = Math.Max(1, (int)(left.Bottom - Layout.TextInset - top) / 26);
-                Wrapped(b, "Bundle: " + string.Join(", ", bundles), L.Gifts.Content.X, ref top, left.Width - 2 * Layout.TextInset, Color.DarkGreen, lines);
+                Wrapped(b, "Bundle: " + string.Join(", ", bundles), L.Gifts.Content.X, ref top, left.Width - 2 * Layout.TextInset, Pal.Good, lines);
             }
         }
 
@@ -781,7 +797,7 @@ public partial class Panels
         var right = L.Gifts.Nearest;
         Card(b, right.X, right.Y, right.Width, right.Height);
         var npc = NearestVillager(8);
-        if (npc == null) { Text(b, "Nobody nearby.", new Vector2(right.X + 14, right.Y + 12), Faint); return; }
+        if (npc == null) { Text(b, "Nobody nearby.", new Vector2(right.X + 14, right.Y + 12), Pal.Faint); return; }
 
         DrawVillager(b, npc, held, L.Gifts.VillagerAt.X, L.Gifts.VillagerAt.Y);
     }
@@ -793,24 +809,24 @@ public partial class Panels
         Text(b, npc.displayName, new Vector2(ox + 82, oy + 2));
         Game1.player.friendshipData.TryGetValue(npc.Name, out var f);
         Hearts(b, (f?.Points ?? 0) / NPC.friendshipPointsPerHeartLevel, ox + 82, oy + 34);
-        if (f == null) Text(b, "Not met yet", new Vector2(ox + 82, oy + 50), Faint);
+        if (f == null) Text(b, "Not met yet", new Vector2(ox + 82, oy + 50), Pal.Faint);
         else
         {
             // Same gift/week markers as the social page.
             Icon(b, Game1.mouseCursors, Gift, ox + 82, oy + 50, 2);
             Icon(b, Game1.mouseCursors, f.GiftsThisWeek >= 1 ? CheckOn : CheckOff, ox + 116, oy + 54, 2);
             Icon(b, Game1.mouseCursors, f.GiftsThisWeek >= 2 ? CheckOn : CheckOff, ox + 138, oy + 54, 2);
-            if (npc.isBirthday()) Text(b, "Birthday!", new Vector2(ox + 166, oy + 52), Color.DarkRed);
+            if (npc.isBirthday()) Text(b, "Birthday!", new Vector2(ox + 166, oy + 52), Pal.Bad);
         }
 
         if (held != null && npc.CanReceiveGifts())
         {
             int t = npc.getGiftTasteForThisItem(held);
             Icon(b, Game1.mouseCursors, t == NPC.gift_taste_love || t == NPC.gift_taste_like ? HeartFull : HeartEmpty, ox + 0, oy + 90, 2);
-            Text(b, Taste(t), new Vector2(ox + 20, oy + 82), t == NPC.gift_taste_love ? Color.DarkGreen : t >= NPC.gift_taste_dislike && t != 8 ? Color.DarkRed : Ink);
+            Text(b, Taste(t), new Vector2(ox + 20, oy + 82), t == NPC.gift_taste_love ? Pal.Good : t >= NPC.gift_taste_dislike && t != 8 ? Pal.Bad : Pal.Ink);
         }
 
-        Text(b, "Loves", new Vector2(ox + 0, oy + 114), Faint);
+        Text(b, "Loves", new Vector2(ox + 0, oy + 114), Pal.Faint);
         int i = 0;
         if (lovesFor != npc.Name) { lovesFor = npc.Name; lovesCache = Loves(npc).Take(24).ToList(); }
         foreach (var item in lovesCache)
@@ -828,15 +844,15 @@ public partial class Panels
     void HeadsRow(SpriteBatch b, string label, Rectangle icon, List<NPC> npcs, Point at)
     {
         Icon(b, Game1.mouseCursors, icon, at.X, at.Y + 6, 2);
-        Text(b, label, new Vector2(at.X + 20, at.Y), Faint);
-        if (npcs.Count == 0) { Text(b, "Nobody", new Vector2(at.X, at.Y + 30), Faint); return; }
+        Text(b, label, new Vector2(at.X + 20, at.Y), Pal.Faint);
+        if (npcs.Count == 0) { Text(b, "Nobody", new Vector2(at.X, at.Y + 30), Pal.Faint); return; }
         for (int i = 0; i < Math.Min(npcs.Count, MaxHeads); i++)
         {
             var cell = GiftsLayout.Head(at, i);
             Head(b, npcs[i], cell.X + 4, cell.Y + 4);
             if (npcs[i] == headPick) b.Draw(Game1.mouseCursors, cell, new Rectangle(194, 388, 16, 16), Color.White);
         }
-        if (npcs.Count > MaxHeads) Text(b, $"+{npcs.Count - MaxHeads}", new Vector2(at.X + 218, at.Y), Faint);
+        if (npcs.Count > MaxHeads) Text(b, $"+{npcs.Count - MaxHeads}", new Vector2(at.X + 218, at.Y), Pal.Faint);
     }
 
     NPC headPick;
@@ -1058,34 +1074,34 @@ public partial class Panels
                 var npc = people[i];
                 if (npc == personPick) b.Draw(Game1.staminaRect, r, Color.White * 0.5f);
                 Head(b, npc, r.X + 4, r.Y + 6);
-                Text(b, npc.displayName, new Vector2(r.X + 44, r.Y + 10), npc.currentLocation == Game1.currentLocation ? Color.DarkGreen : Ink);
+                Text(b, npc.displayName, new Vector2(r.X + 44, r.Y + 10), npc.currentLocation == Game1.currentLocation ? Pal.Good : Pal.Ink);
                 if (npc.isBirthday()) Icon(b, Game1.mouseCursors, Gift, r.Right - 32, r.Y + 8, 2);
             }
         });
 
         var detail = peopleLayout.Detail;
         Card(b, detail.X, detail.Y, detail.Width, detail.Height);
-        if (personPick == null) { Text(b, "Tap a name to find them.", new Vector2(detail.X + 18, detail.Y + 16), Faint); return; }
+        if (personPick == null) { Text(b, "Tap a name to find them.", new Vector2(detail.X + 18, detail.Y + 16), Pal.Faint); return; }
         foreach (var (r, label, on, icon) in new[] { (peopleLayout.MapTab, "Map", !personGifts, false), (peopleLayout.GiftsTab, "Gifts", personGifts, true) })
         {
-            IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, r.X, r.Y, r.Width, r.Height, on ? Color.White : new Color(200, 160, 120), 2f, false);
+            Box(b, BoxSrc, r.X, r.Y, r.Width, r.Height, on ? Pal.Card : Pal.Off, 2f);
             if (icon) Icon(b, Game1.mouseCursors, Gift, r.X + 16, r.Y + 13, 2);
             else Icon(b, Game1.mouseCursors, MapIcon, r.X + 12, r.Y + 10, 2);
-            Text(b, label, new Vector2(r.X + 56, r.Y + 14), on ? Ink : Faint);
+            Text(b, label, new Vector2(r.X + 56, r.Y + 14), on ? Pal.Ink : Pal.Faint);
         }
 
         if (personGifts) { DrawVillager(b, personPick, Game1.player.ActiveObject, detail.X + 16, detail.Y + 74); return; }
 
         var pos = WorldMapManager.GetPositionData(personPick.currentLocation, personPick.TilePoint);
         if (pos is MapAreaPositionWithContext p) DrawMiniMap(b, p);
-        else Text(b, "Not on the map right now.", new Vector2(peopleLayout.Map.X + 6, peopleLayout.Map.Center.Y - 12), Faint);
+        else Text(b, "Not on the map right now.", new Vector2(peopleLayout.Map.X + 6, peopleLayout.Map.Center.Y - 12), Pal.Faint);
 
         var villager = peopleLayout.Villager;
         Portrait(b, personPick, villager.X, villager.Y);
         Text(b, personPick.displayName, new Vector2(villager.X + 86, villager.Y + 2));
         if (personPick.isBirthday()) Icon(b, Game1.mouseCursors, Gift, villager.X + 92 + (int)Game1.smallFont.MeasureString(personPick.displayName).X, villager.Y + 2, 2);
         float y = villager.Y + 28;
-        Wrapped(b, PlaceName(personPick.currentLocation), villager.X + 86, ref y, villager.Width - 86, personPick.currentLocation == Game1.currentLocation ? Color.DarkGreen : Faint, 2);
+        Wrapped(b, PlaceName(personPick.currentLocation), villager.X + 86, ref y, villager.Width - 86, personPick.currentLocation == Game1.currentLocation ? Pal.Good : Pal.Faint, 2);
     }
 
     /// <summary>The game's world map for that region, with the villager's head pinned and you marked.</summary>
@@ -1121,7 +1137,7 @@ public partial class Panels
             }
             // Them: their head, centred on the spot, with a dark outline so it reads on any terrain.
             var pin = ToPanel(pos.GetMapPixelPosition());
-            b.Draw(Game1.staminaRect, new Rectangle((int)pin.X - 18, (int)pin.Y - 18, 36, 36), Ink * 0.8f);
+            b.Draw(Game1.staminaRect, new Rectangle((int)pin.X - 18, (int)pin.Y - 18, 36, 36), Pal.Ink * 0.8f);
             Head(b, personPick, (int)pin.X - 16, (int)pin.Y - 16);
         });
     }
@@ -1155,15 +1171,15 @@ public partial class Panels
         b.Draw(Game1.staminaRect, L.Canvas, Color.Black * 0.45f);
         Card(b, pad.Card.X, pad.Card.Y, pad.Card.Width, pad.Card.Height);
         string shown = numpadText.Length > 0 ? numpadText : sellAmount.ToString();
-        b.Draw(Game1.menuTexture, pad.Field, new Rectangle(128, 128, 64, 64), Color.White);
-        Text(b, shown, new Vector2(pad.Field.X + 16, pad.Field.Y + 16), numpadText.Length > 0 ? Ink : Faint);
-        RightText(b, $"max {numpadMax}", pad.Field.Right - 12, pad.Field.Y + 18, Faint);
+        b.Draw(Game1.menuTexture, pad.Field, new Rectangle(128, 128, 64, 64), Pal.Frame);
+        Text(b, shown, new Vector2(pad.Field.X + 16, pad.Field.Y + 16), numpadText.Length > 0 ? Pal.Ink : Pal.Faint);
+        RightText(b, $"max {numpadMax}", pad.Field.Right - 12, pad.Field.Y + 18, Pal.Faint);
         for (int i = 0; i < NumpadKeys.Length; i++)
         {
             var r = pad.Key(i);
             Card(b, r.X, r.Y, r.Width, r.Height);
             var size = Game1.smallFont.MeasureString(NumpadKeys[i]);
-            Text(b, NumpadKeys[i], new Vector2(r.X + (r.Width - size.X) / 2, r.Y + (r.Height - size.Y) / 2 + 2), i == 11 ? Color.DarkGreen : Ink);
+            Text(b, NumpadKeys[i], new Vector2(r.X + (r.Width - size.X) / 2, r.Y + (r.Height - size.Y) / 2 + 2), i == 11 ? Pal.Good : Pal.Ink);
         }
     }
 
@@ -1193,14 +1209,14 @@ public partial class Panels
         if (!note.specificBundlePage)
         {
             // Room overview: the room's bundles as big cards, done ones dimmed with a check.
-            Text(b, "Pick a bundle", new Vector2(L.Bundle.PickTitle.X, L.Bundle.PickTitle.Y), Faint);
+            Text(b, "Pick a bundle", new Vector2(L.Bundle.PickTitle.X, L.Bundle.PickTitle.Y), Pal.Faint);
             for (int i = 0; i < Math.Min(note.bundles.Count, 10); i++)
             {
                 var bundle = note.bundles[i];
                 var r = L.Bundle.Room(i);
-                IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, r.X, r.Y, r.Width, r.Height, bundle.complete ? new Color(200, 160, 120) : Color.White, 2f, false);
+                Box(b, BoxSrc, r.X, r.Y, r.Width, r.Height, bundle.complete ? Pal.Off : Pal.Card, 2f);
                 if (bundle.complete) Icon(b, Game1.mouseCursors, CheckOn, r.X + 14, r.Y + 15, 4);
-                Text(b, bundle.label, new Vector2(r.X + (bundle.complete ? 58 : 18), r.Y + 20), bundle.complete ? Faint : Ink);
+                Text(b, bundle.label, new Vector2(r.X + (bundle.complete ? 58 : 18), r.Y + 20), bundle.complete ? Pal.Faint : Pal.Ink);
             }
             return;
         }
@@ -1210,7 +1226,7 @@ public partial class Panels
         Card(b, top.X, top.Y, top.Width, top.Height);
         Text(b, page.label, new Vector2(top.X + 14, top.Y + 6));
         int filled = note.ingredientSlots.Count(c => c.item != null);
-        RightText(b, $"{filled}/{page.numberOfIngredientSlots} given", top.Right - 14, top.Y + 6, Faint);
+        RightText(b, $"{filled}/{page.numberOfIngredientSlots} given", top.Right - 14, top.Y + 6, Pal.Faint);
         // What it asks for: done ones get a check, like the slots on top.
         for (int i = 0; i < Math.Min(note.ingredientList.Count, 20); i++)
         {
@@ -1232,20 +1248,20 @@ public partial class Panels
         Icon(b, Game1.mouseCursors, ArrowLeft, back.X + 18, back.Y + 20, 2.5f);
         Text(b, "Back", new Vector2(back.X + 70, back.Y + 18));
         var reward = L.Bundle.Reward;
-        if (CurrentStatus is string st) Text(b, st, new Vector2(reward.X + 6, reward.Y + 18), Color.DarkRed);
-        else if (page.getReward() is Item prize) Text(b, $"Reward: {prize.DisplayName}" + (prize.Stack > 1 ? $" x{prize.Stack}" : ""), new Vector2(reward.X + 6, reward.Y + 18), Faint);
+        if (CurrentStatus is string st) Text(b, st, new Vector2(reward.X + 6, reward.Y + 18), Pal.Bad);
+        else if (page.getReward() is Item prize) Text(b, $"Reward: {prize.DisplayName}" + (prize.Stack > 1 ? $" x{prize.Stack}" : ""), new Vector2(reward.X + 6, reward.Y + 18), Pal.Faint);
 
         if (BundlePick(note) >= 0) { DrawBundleItemInfo(b, note.ingredientList[bundlePick].item); return; }
 
         var bagCard = L.Bundle.Bag;
         Card(b, bagCard.X, bagCard.Y, bagCard.Width, bagCard.Height);
-        Text(b, "Bag - tap to give", new Vector2(bagCard.X + 14, bagCard.Y + 6), Faint);
+        Text(b, "Bag - tap to give", new Vector2(bagCard.X + 14, bagCard.Y + 6), Pal.Faint);
         var items = Game1.player.Items;
         for (int i = 0; i < 36; i++)
         {
             var r = L.Bundle.BagSlot(i);
             bool locked = i >= Game1.player.MaxItems;
-            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Color.White * 0.35f : Color.White);
+            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Pal.Frame * 0.35f : Pal.Frame);
             if (!locked && i < items.Count && items[i] is Item item)
             {
                 bool usable = note.inventory.highlightMethod?.Invoke(item) ?? true;
@@ -1271,10 +1287,10 @@ public partial class Panels
         Text(b, item.DisplayName, new Vector2(x, y));
         y += 30;
         var sources = ItemSources.For(item);
-        Wrapped(b, item.getDescription(), x, ref y, width, Faint, sources.Count > 0 ? 2 : 5);
+        Wrapped(b, item.getDescription(), x, ref y, width, Pal.Faint, sources.Count > 0 ? 2 : 5);
         y += 6;
-        foreach (var line in sources) Wrapped(b, line, x, ref y, width, Color.DarkGreen, 2);
-        RightText(b, "Tap to close", card.Right - Layout.TextInset, card.Bottom - 38, Faint);
+        foreach (var line in sources) Wrapped(b, line, x, ref y, width, Pal.Good, 2);
+        RightText(b, "Tap to close", card.Right - Layout.TextInset, card.Bottom - 38, Pal.Faint);
     }
 
     void TapBundle(JunimoNoteMenu note, int x, int y)
@@ -1360,7 +1376,7 @@ public partial class Panels
         var gameDial = helper.Reflection.GetField<List<MoneyDial>>(menu, "categoryDials").GetValue()[last];
         totalDial ??= new MoneyDial(7, false);
         totalDial.currentValue = gameDial.currentValue;
-        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, new Rectangle(384, 373, 18, 18), box.X, box.Y, box.Width, box.Height, Color.White, 4f, false);
+        Box(b, new Rectangle(384, 373, 18, 18), box.X, box.Y, box.Width, box.Height, Pal.Card, 4f);
         StardewValley.BellsAndWhistles.SpriteText.drawString(b, menu.categories[last].hoverText, x + 20, y + 4);
         for (int n = 0; n < 6; n++)
             b.Draw(Game1.mouseCursors, new Vector2(x + 308 + n * 24, y + 12), new Rectangle(355, 476, 7, 11), Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
@@ -1372,7 +1388,7 @@ public partial class Panels
     static void DrawBigButton(SpriteBatch b, Rectangle r, string label, bool enabled)
     {
         if (enabled) r.Y += (int)Math.Round(Math.Sin(Game1.ticks / 12.0) * 6);
-        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, new Rectangle(432, 439, 9, 9), r.X, r.Y, r.Width, r.Height, enabled ? Color.White : Color.Gray, 4f, false);
+        Box(b, new Rectangle(432, 439, 9, 9), r.X, r.Y, r.Width, r.Height, enabled ? Pal.Card : Pal.Off, 4f);
         int tw = StardewValley.BellsAndWhistles.SpriteText.getWidthOfString(label);
         StardewValley.BellsAndWhistles.SpriteText.drawString(b, label, r.Center.X - tw / 2, r.Center.Y - 22, 999999, -1, 999999, enabled ? 1f : 0.5f);
     }
@@ -1402,7 +1418,7 @@ public partial class Panels
         for (int k = 0; k < Math.Min(choices.Count, 2); k++)
         {
             var r = L.Finale.Profession(k);
-            IClickableMenu.drawTextureBox(b, Game1.mouseCursors, new Rectangle(432, 439, 9, 9), r.X, r.Y, r.Width, r.Height, Color.White, 4f, false);
+            Box(b, new Rectangle(432, 439, 9, 9), r.X, r.Y, r.Width, r.Height, Pal.Card, 4f);
             b.Draw(Game1.mouseCursors, new Vector2(r.Center.X - 32, r.Y + 24), ProfessionIcon(choices[k]), Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
             string name = LevelUpMenu.getProfessionTitleFromNumber(choices[k]);
             StardewValley.BellsAndWhistles.SpriteText.drawString(b, name, r.Center.X - StardewValley.BellsAndWhistles.SpriteText.getWidthOfString(name) / 2, r.Y + 110);
@@ -1473,10 +1489,10 @@ public partial class Panels
             3 => "Treasure - tap to take",
             _ => "Chest - tap to take, hold for an amount",
         };
-        Text(b, chestLabel, new Vector2(chestCard.X + 14, chestCard.Y + 6), Faint);
+        Text(b, chestLabel, new Vector2(chestCard.X + 14, chestCard.Y + 6), Pal.Faint);
         if (pages > 1)
         {
-            Text(b, $"{storePage + 1}/{pages}", new Vector2(L.Storage.Prev.X - 60, chestCard.Y + 6), Faint);
+            Text(b, $"{storePage + 1}/{pages}", new Vector2(L.Storage.Prev.X - 60, chestCard.Y + 6), Pal.Faint);
             if (storePage > 0) Icon(b, Game1.mouseCursors, ArrowLeft, L.Storage.Prev.X + 6, L.Storage.Prev.Y + 10, 2);
             if (storePage < pages - 1) Icon(b, Game1.mouseCursors, ArrowRight, L.Storage.Next.X + 6, L.Storage.Next.Y + 10, 2);
         }
@@ -1485,7 +1501,7 @@ public partial class Panels
             int i = storePage * StorePage + s;
             var r = L.Storage.ChestSlot(s);
             bool exists = i < store.capacity;
-            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), exists ? Color.White : Color.White * 0.35f);
+            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), exists ? Pal.Frame : Pal.Frame * 0.35f);
             if (exists && i < chestItems.Count && chestItems[i] is Item item)
             {
                 Item(b, item, r.X + 1, r.Y + 2, 48);
@@ -1495,13 +1511,13 @@ public partial class Panels
 
         var bagCard = L.Storage.Bag;
         Card(b, bagCard.X, bagCard.Y, bagCard.Width, bagCard.Height);
-        Text(b, "Bag - tap to store, hold or drag to trash", new Vector2(bagCard.X + 14, bagCard.Y + 6), Faint);
+        Text(b, "Bag - tap to store, hold or drag to trash", new Vector2(bagCard.X + 14, bagCard.Y + 6), Pal.Faint);
         var items = Game1.player.Items;
         for (int i = 0; i < 36; i++)
         {
             var r = L.Storage.BagSlot(i);
             bool locked = i >= Game1.player.MaxItems;
-            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Color.White * 0.35f : Color.White);
+            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Pal.Frame * 0.35f : Pal.Frame);
             if (!locked && i < items.Count && items[i] is Item item)
             {
                 Item(b, item, r.X + 1, r.Y + 2, 48);
@@ -1524,7 +1540,7 @@ public partial class Panels
             }
             var amt = sellAmount.ToString();
             Text(b, amt, new Vector2(L.Storage.Amount.Center.X - Game1.smallFont.MeasureString(amt).X / 2, fill.Y + 16));
-            b.Draw(Game1.staminaRect, new Rectangle(L.Storage.Amount.Center.X - 20, fill.Y + 42, 40, 2), Faint);
+            b.Draw(Game1.staminaRect, new Rectangle(L.Storage.Amount.Center.X - 20, fill.Y + 42, 40, 2), Pal.Faint);
             var go = L.Storage.Organize;
             Card(b, go.X, go.Y, go.Width, go.Height);
             Text(b, $"{(storeFromChest ? "Take" : "Store")} {sellAmount}", new Vector2(go.X + 20, go.Y + 15));
@@ -1635,7 +1651,7 @@ public partial class Panels
         {
             var r = bag.Slot(i);
             bool locked = i >= Game1.player.MaxItems;
-            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Color.White * 0.35f : Color.White);
+            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Pal.Frame * 0.35f : Pal.Frame);
             bool lifted = dragging && i == dragFrom;
             if (!locked && i < items.Count && items[i] is Item item)
             {
@@ -1654,13 +1670,13 @@ public partial class Panels
         Item(b, chest ??= ItemRegistry.Create("(BC)130"), stack.X + 14, stack.Y + (stack.Height - 56) / 2, 56);
         float textTop = stack.Y + (stack.Height - 52) / 2;
         Text(b, "Stack to chests", new Vector2(stack.X + 80, textTop));
-        Text(b, CurrentStatus ?? "Tops up stacks in chests", new Vector2(stack.X + 80, textTop + 26), Faint);
+        Text(b, CurrentStatus ?? "Tops up stacks in chests", new Vector2(stack.X + 80, textTop + 26), Pal.Faint);
 
         // Item card: what you're holding.
         var held = bag.Held;
         Card(b, held.X, held.Y, held.Width, held.Height);
         var cur = Game1.player.CurrentItem;
-        if (cur == null) { Text(b, "Tap to hold. Drag to move, or onto the trash that appears.", new Vector2(held.X + 14, held.Y + 14), Faint); return; }
+        if (cur == null) { Text(b, "Tap to hold. Drag to move, or onto the trash that appears.", new Vector2(held.X + 14, held.Y + 14), Pal.Faint); return; }
         DrawMoreHint(b, held);
         SlotFrame(b, held.X + 14, held.Y + 14, 64);
         Item(b, cur, held.X + 14, held.Y + 14, 64);
@@ -1671,7 +1687,7 @@ public partial class Panels
             Text(b, o.sellToStorePrice().ToString(), new Vector2(held.X + 112, held.Y + 44));
         }
         float y = held.Y + 86;
-        Wrapped(b, cur.getDescription().Replace('\n', ' '), held.X + 14, ref y, held.Width - 28, Faint, bag.DescLines);
+        Wrapped(b, cur.getDescription().Replace('\n', ' '), held.X + 14, ref y, held.Width - 28, Pal.Faint, bag.DescLines);
     }
 
     static Item chest;
@@ -1696,7 +1712,7 @@ public partial class Panels
     }
 
     static void DrawMoreHint(SpriteBatch b, Rectangle card) =>
-        Text(b, "Tap for more", new Vector2(card.Right - 14 - Game1.smallFont.MeasureString("Tap for more").X, card.Y + 14), Faint);
+        Text(b, "Tap for more", new Vector2(card.Right - 14 - Game1.smallFont.MeasureString("Tap for more").X, card.Y + 14), Pal.Faint);
 
     /// <summary>Renders the tooltip offscreen once per open, before the panel's target is bound
     /// (switching targets mid-frame would wipe it), and measures it so it can scroll.</summary>
@@ -1756,7 +1772,7 @@ public partial class Panels
 
     void DrawInfo(SpriteBatch b)
     {
-        b.Draw(Game1.staminaRect, new Rectangle(0, InfoView.Y - 8, ModEntry.W, ModEntry.H), Paper);
+        b.Draw(Game1.staminaRect, new Rectangle(0, InfoView.Y - 8, ModEntry.W, ModEntry.H), Pal.Page);
         if (infoTarget == null || infoSize.X == 0) return;
         DrawScrolled(b, InfoView, () => b.Draw(infoTarget,
             new Vector2((ModEntry.W - infoSize.X) / 2, InfoView.Y + 8 - gridScroll), new Rectangle(0, 0, infoSize.X, infoSize.Y), Color.White));
@@ -1768,7 +1784,7 @@ public partial class Panels
         var r = TrashRect;
         bool over = r.Contains(dragAt.X, dragAt.Y);
         b.Draw(Game1.staminaRect, new Rectangle(0, r.Y - 18, ModEntry.W, ModEntry.H), Color.Black * 0.35f);
-        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, r.X, r.Y, r.Width, r.Height, over ? new Color(255, 160, 160) : Color.White, 3f, false);
+        Box(b, BoxSrc, r.X, r.Y, r.Width, r.Height, over ? Pal.Hot : Pal.Card, 3f);
         int lvl = Game1.player.trashCanLevel * 18;
         // Can body and lid at 4x, as in the game's inventory page.
         b.Draw(Game1.mouseCursors, new Vector2(r.Center.X - 36, r.Y + 46), new Rectangle(564 + lvl, 102, 18, 26), Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
@@ -1925,16 +1941,16 @@ public partial class Panels
 
         var detail = craft.Detail;
         Card(b, detail.X, detail.Y, detail.Width, detail.Height);
-        if (recipes.Count == 0) { Text(b, "No crafting recipes yet.", new Vector2(detail.X + 14, detail.Y + 14), Faint); return; }
-        if (picked == null) { Text(b, "Tap a recipe to see what it needs.", new Vector2(detail.X + 14, detail.Y + 14), Faint); return; }
+        if (recipes.Count == 0) { Text(b, "No crafting recipes yet.", new Vector2(detail.X + 14, detail.Y + 14), Pal.Faint); return; }
+        if (picked == null) { Text(b, "Tap a recipe to see what it needs.", new Vector2(detail.X + 14, detail.Y + 14), Pal.Faint); return; }
 
         SlotFrame(b, detail.X + 14, detail.Y + 12, 64);
         Item(b, RecipeIcon(picked), detail.X + 14, detail.Y + 12, 64);
         Text(b, picked.DisplayName + (picked.numberProducedPerCraft > 1 ? $" x{picked.numberProducedPerCraft}" : ""), new Vector2(detail.X + 90, detail.Y + 14));
         float y = detail.Y + 40;
         // A status (e.g. "Bag is full") takes the description's place: no other free row on short screens.
-        if (CurrentStatus is string st) Wrapped(b, st, detail.X + 90, ref y, detail.Width - 104, Color.DarkRed, 2);
-        else Wrapped(b, picked.description, detail.X + 90, ref y, detail.Width - 104, Faint, 2);
+        if (CurrentStatus is string st) Wrapped(b, st, detail.X + 90, ref y, detail.Width - 104, Pal.Bad, 2);
+        else Wrapped(b, picked.description, detail.X + 90, ref y, detail.Width - 104, Pal.Faint, 2);
 
         int k = 0;
         foreach (var (id, need) in picked.recipeList.Take(6))
@@ -1943,15 +1959,15 @@ public partial class Panels
             var data = ItemRegistry.GetDataOrErrorItem(picked.getSpriteIndexFromRawIndex(id));
             Icon(b, data.GetTexture(), data.GetSourceRect(), slot.X, slot.Y, 2);
             int have = Game1.player.getItemCount(id);
-            Text(b, $"{have}/{need}", new Vector2(slot.X + 40, slot.Y + 4), have >= need ? Color.DarkGreen : Color.DarkRed);
+            Text(b, $"{have}/{need}", new Vector2(slot.X + 40, slot.Y + 4), have >= need ? Pal.Good : Pal.Bad);
             k++;
         }
 
         bool can2 = picked.doesFarmerHaveIngredientsInInventory();
         var button = craft.CraftButton;
-        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, button.X, button.Y, button.Width, button.Height, can2 ? Color.White : new Color(200, 160, 120), 2f, false);
+        Box(b, BoxSrc, button.X, button.Y, button.Width, button.Height, can2 ? Pal.Card : Pal.Off, 2f);
         Item(b, RecipeIcon(picked), button.X + 10, button.Y + 12, 36, can2 ? 1f : 0.4f);
-        Text(b, "Craft", new Vector2(button.X + 58, button.Y + 18), can2 ? Ink : Faint);
+        Text(b, "Craft", new Vector2(button.X + 58, button.Y + 18), can2 ? Pal.Ink : Pal.Faint);
     }
 
     /// <summary>Scrolling 10-wide grid of slots clipped to the grid window, with fade-and-arrow cues.</summary>
@@ -1995,7 +2011,7 @@ public partial class Panels
             for (int f = 0; f < 20; f++)
             {
                 int fy = side == 0 ? view.Y + f : view.Bottom - 1 - f;
-                b.Draw(Game1.staminaRect, new Rectangle(view.X, fy, view.Width, 1), Paper * (1f - f / 20f));
+                b.Draw(Game1.staminaRect, new Rectangle(view.X, fy, view.Width, 1), Pal.Page * (1f - f / 20f));
             }
             Icon(b, Game1.mouseCursors, side == 0 ? ArrowUp : ArrowDown, ModEntry.W / 2 - 11, side == 0 ? view.Y - 2 : view.Bottom - 22, 2);
         }
@@ -2029,17 +2045,21 @@ public partial class Panels
 
     void DrawTabSettings(SpriteBatch b)
     {
+        var theme = L.TabSettings.Theme;
+        Box(b, BoxSrc, theme.X, theme.Y, theme.Width, theme.Height, Pal.Card, 2f);
+        Text(b, "Theme: " + config.Theme, new Vector2(theme.X + 16, theme.Center.Y - 13));
+        RightText(b, string.Join(" / ", Themes), theme.Right - 16, theme.Center.Y - 13, Pal.Faint);
         for (int i = 0; i < config.TabOrder.Count; i++)
         {
             var name = config.TabOrder[i];
             bool shown = !config.HiddenTabs.Contains(name);
             var r = L.TabSettings.Row(i);
             int iconY = r.Center.Y - 18, textY = r.Center.Y - 13;
-            IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, r.X, r.Y, r.Width, r.Height, shown ? Color.White : new Color(200, 160, 120), 2f, false);
+            Box(b, BoxSrc, r.X, r.Y, r.Width, r.Height, shown ? Pal.Card : Pal.Off, 2f);
             TabIcon(b, Enum.Parse<Tab>(name), r.X + 16, r.Center.Y - 19);
-            Text(b, Label(name), new Vector2(r.X + 64, textY), shown ? Ink : Faint);
+            Text(b, Label(name), new Vector2(r.X + 64, textY), shown ? Pal.Ink : Pal.Faint);
             Icon(b, Game1.mouseCursors, shown ? CheckOn : CheckOff, L.TabSettings.Show(i).X, iconY, 4);
-            Text(b, "Show", new Vector2(L.TabSettings.Show(i).X + 42, textY), shown ? Ink : Faint);
+            Text(b, "Show", new Vector2(L.TabSettings.Show(i).X + 42, textY), shown ? Pal.Ink : Pal.Faint);
             if (i > 0) Icon(b, Game1.mouseCursors, ArrowUp, L.TabSettings.Up(i).X + 26, iconY, 3);
             if (i < config.TabOrder.Count - 1) Icon(b, Game1.mouseCursors, ArrowDown, L.TabSettings.Down(i).X + 26, iconY, 3);
         }
@@ -2047,6 +2067,14 @@ public partial class Panels
 
     void TapTabSettings(int x, int y)
     {
+        if (L.TabSettings.Theme.Contains(x, y))
+        {
+            config.Theme = Themes[(Array.IndexOf(Themes, config.Theme) + 1) % Themes.Length];
+            UpdateTheme();
+            helper.WriteConfig(config);
+            Game1.playSound("drumkit6");
+            return;
+        }
         for (int i = 0; i < config.TabOrder.Count; i++)
         {
             var name = config.TabOrder[i];
@@ -2153,7 +2181,7 @@ public partial class Panels
         var items0 = Game1.player.Items;
         if (sellPick >= 0 && (sellPick >= items0.Count || items0[sellPick] == null)) sellPick = -1;
         if (sellPick >= 0) DrawAmountPicker(b, items0[sellPick], shopLayout.Picker, "Sell", SellUnitPrice(shop, items0[sellPick]));
-        else if (shopPick == null) Text(b, "Tap an item to buy it, or a bag item to sell it.", new Vector2(infoCard.X + 14, infoCard.Y + 14), Faint);
+        else if (shopPick == null) Text(b, "Tap an item to buy it, or a bag item to sell it.", new Vector2(infoCard.X + 14, infoCard.Y + 14), Pal.Faint);
         else
         {
             var stock = shop.itemPriceAndStock[shopPick];
@@ -2162,27 +2190,27 @@ public partial class Panels
             Text(b, shopPick.DisplayName, new Vector2(infoCard.X + 82, infoCard.Y + 8));
             Icon(b, Game1.mouseCursors, Coin, infoCard.X + 82, infoCard.Y + 40, 2);
             Text(b, stock.Price.ToString(), new Vector2(infoCard.X + 104, infoCard.Y + 36));
-            if (stock.Stock != int.MaxValue) Text(b, $"{stock.Stock} left", new Vector2(infoCard.X + 174, infoCard.Y + 36), Faint);
+            if (stock.Stock != int.MaxValue) Text(b, $"{stock.Stock} left", new Vector2(infoCard.X + 174, infoCard.Y + 36), Pal.Faint);
             if (shopPick is Item seed && PlanFor(seed) is CropPlan crop)
             {
                 // Right of the name and price, above the Buy buttons.
                 int cropX = infoCard.X + 280, cropW = infoCard.Right - Layout.TextInset - cropX;
                 float cropY = infoCard.Y + Layout.TextTop;
-                Wrapped(b, $"{crop.Seasons} · {crop.Days}", cropX, ref cropY, cropW, Faint, 1);
-                Wrapped(b, crop.Warning ?? crop.Ready, cropX, ref cropY, cropW, crop.Warning == null ? Color.DarkGreen : Color.DarkRed, 1);
+                Wrapped(b, $"{crop.Seasons} · {crop.Days}", cropX, ref cropY, cropW, Pal.Faint, 1);
+                Wrapped(b, crop.Warning ?? crop.Ready, cropX, ref cropY, cropW, crop.Warning == null ? Pal.Good : Pal.Bad, 1);
             }
             // The description the top screen shows in its tooltip, beside the Buy buttons.
             float dy = infoCard.Y + 68;
-            Wrapped(b, shopPick.getDescription().Replace('\n', ' '), infoCard.X + 14, ref dy, shopLayout.InfoTap.Width - 16, Faint, 1);
-            if (shopPick is Item) Text(b, "Tap for more", new Vector2(infoCard.X + 14, dy + 2), Faint);
+            Wrapped(b, shopPick.getDescription().Replace('\n', ' '), infoCard.X + 14, ref dy, shopLayout.InfoTap.Width - 16, Pal.Faint, 1);
+            if (shopPick is Item) Text(b, "Tap for more", new Vector2(infoCard.X + 14, dy + 2), Pal.Faint);
             int money = ShopMenu.getPlayerCurrencyAmount(Game1.player, shop.currency);
             for (int i = 0; i < BuyCounts.Length; i++)
             {
                 var r = shopLayout.Buy(i);
                 bool afford = money >= stock.Price * BuyCounts[i];
-                IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, r.X, r.Y, r.Width, r.Height, afford ? Color.White : new Color(200, 160, 120), 2f, false);
+                Box(b, BoxSrc, r.X, r.Y, r.Width, r.Height, afford ? Pal.Card : Pal.Off, 2f);
                 string label = $"Buy {BuyCounts[i]}";
-                Text(b, label, new Vector2(r.X + (r.Width - Game1.smallFont.MeasureString(label).X) / 2, r.Y + 16), afford ? Ink : Faint);
+                Text(b, label, new Vector2(r.X + (r.Width - Game1.smallFont.MeasureString(label).X) / 2, r.Y + 16), afford ? Pal.Ink : Pal.Faint);
             }
         }
 
@@ -2191,7 +2219,7 @@ public partial class Panels
         Card(b, bagCard.X, bagCard.Y, bagCard.Width, bagCard.Height);
         int rows = Math.Max(1, Game1.player.MaxItems / Cols);
         shopBagRow = Math.Min(shopBagRow, rows - 1);
-        Text(b, "Bag - tap to sell" + (rows > 1 ? $"  (row {shopBagRow + 1}/{rows})" : ""), new Vector2(bagCard.X + 14, bagCard.Y + 4), Faint);
+        Text(b, "Bag - tap to sell" + (rows > 1 ? $"  (row {shopBagRow + 1}/{rows})" : ""), new Vector2(bagCard.X + 14, bagCard.Y + 4), Pal.Faint);
         if (shopBagRow > 0) Icon(b, Game1.mouseCursors, ArrowLeft, shopLayout.RowPrev.X + 18, shopLayout.RowPrev.Y + 12, 2);
         if (shopBagRow < rows - 1) Icon(b, Game1.mouseCursors, ArrowRight, shopLayout.RowNext.X + 18, shopLayout.RowNext.Y + 12, 2);
         var items = Game1.player.Items;
@@ -2199,7 +2227,7 @@ public partial class Panels
         {
             int i = shopBagRow * Cols + c;
             var r = shopLayout.BagSlot(c);
-            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), Color.White);
+            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), Pal.Frame);
             if (i < items.Count && items[i] is Item item)
             {
                 // The shop greys out what it won't buy; match that.
@@ -2218,10 +2246,10 @@ public partial class Panels
         SlotFrame(b, picker.Icon.X, picker.Icon.Y, picker.Icon.Width);
         Item(b, item, picker.Icon.X, picker.Icon.Y, picker.Icon.Width);
         float ny = top + 10;
-        Wrapped(b, item.DisplayName, picker.TextX, ref ny, picker.Region.X - picker.TextX - 2, Ink, 2);
+        Wrapped(b, item.DisplayName, picker.TextX, ref ny, picker.Region.X - picker.TextX - 2, Pal.Ink, 2);
         Icon(b, Game1.mouseCursors, Coin, picker.TextX, top + 68, 2);
-        Text(b, $"{unitPrice} each", new Vector2(picker.TextX + 22, top + 64), Faint);
-        Text(b, $"Have {item.Stack}", new Vector2(picker.TextX, top + 90), Faint);
+        Text(b, $"{unitPrice} each", new Vector2(picker.TextX + 22, top + 64), Pal.Faint);
+        Text(b, $"Have {item.Stack}", new Vector2(picker.TextX, top + 90), Pal.Faint);
 
         foreach (var (r, label) in new[] { (picker.Minus, "-"), (picker.Plus, "+"), (picker.Max, "Max") })
         {
@@ -2232,10 +2260,10 @@ public partial class Panels
         var amt = sellAmount.ToString();
         Text(b, amt, new Vector2(picker.Amount.Center.X - Game1.smallFont.MeasureString(amt).X / 2, top + 22));
         // Underlined: tap it to type an amount.
-        b.Draw(Game1.staminaRect, new Rectangle(picker.Amount.Center.X - 24, top + 48, 48, 2), Faint);
+        b.Draw(Game1.staminaRect, new Rectangle(picker.Amount.Center.X - 24, top + 48, 48, 2), Pal.Faint);
 
         var btn = picker.Button;
-        IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, btn.X, btn.Y, btn.Width, btn.Height, Color.White, 2f, false);
+        Box(b, BoxSrc, btn.X, btn.Y, btn.Width, btn.Height, Pal.Card, 2f);
         Icon(b, Game1.mouseCursors, Coin, btn.X + 14, btn.Y + 20, 2);
         Text(b, $"{verb} {sellAmount} for {unitPrice * sellAmount}g", new Vector2(btn.X + 40, btn.Y + 16));
     }
@@ -2341,17 +2369,17 @@ public partial class Panels
     {
         var top = L.Storage.Chest;
         Card(b, top.X, top.Y, top.Width, top.Height);
-        Text(b, title, new Vector2(top.X + 14, top.Y + 6), Faint);
+        Text(b, title, new Vector2(top.X + 14, top.Y + 6), Pal.Faint);
         float y = top.Y + 38;
-        if (hint != null || CurrentStatus != null) Wrapped(b, CurrentStatus ?? hint, top.X + 14, ref y, top.Width - 28, Ink, 2);
+        if (hint != null || CurrentStatus != null) Wrapped(b, CurrentStatus ?? hint, top.X + 14, ref y, top.Width - 28, Pal.Ink, 2);
         if (detail != null)
         {
             Icon(b, Game1.mouseCursors, Coin, top.X + 14, (int)y + 8, 2);
-            Text(b, detail, new Vector2(top.X + 36, y + 4), Faint);
+            Text(b, detail, new Vector2(top.X + 36, y + 4), Pal.Faint);
         }
         if (shown != null)
         {
-            Text(b, shownLabel, new Vector2(top.X + 14, top.Y + 120), Faint);
+            Text(b, shownLabel, new Vector2(top.X + 14, top.Y + 120), Pal.Faint);
             SlotFrame(b, top.X + 14, top.Y + 144, 48);
             Item(b, shown, top.X + 14, top.Y + 144, 48);
             Text(b, shown.DisplayName, new Vector2(top.X + 74, top.Y + 156));
@@ -2359,14 +2387,14 @@ public partial class Panels
 
         var bagCard = L.Storage.Bag;
         Card(b, bagCard.X, bagCard.Y, bagCard.Width, bagCard.Height);
-        Text(b, "Bag", new Vector2(bagCard.X + 14, bagCard.Y + 6), Faint);
+        Text(b, "Bag", new Vector2(bagCard.X + 14, bagCard.Y + 6), Pal.Faint);
         var menu = (MenuWithInventory)Game1.activeClickableMenu;
         var items = Game1.player.Items;
         for (int i = 0; i < 36; i++)
         {
             var r = L.Storage.BagSlot(i);
             bool locked = i >= Game1.player.MaxItems;
-            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Color.White * 0.35f : Color.White);
+            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Pal.Frame * 0.35f : Pal.Frame);
             if (!locked && i < items.Count && items[i] is Item item)
             {
                 bool usable = menu.inventory.highlightMethod?.Invoke(item) ?? true;
@@ -2505,6 +2533,7 @@ public partial class Panels
 
     public void Tick()
     {
+        if (Game1.ticks % 120 == 0) UpdateTheme();
         if (Context.IsWorldReady && Showing == Tab.Aim)
         {
             var p = Game1.player;
@@ -2590,17 +2619,17 @@ public partial class Panels
                     {
                         DrawFarmer(b, f, new Point(r.X + 16, r.Y + 14), 0.5f);
                         Text(b, f.Name, new Vector2(r.X + 64, r.Y + 14));
-                        RightText(b, f.farmName.Value + " Farm", r.Right - 18, r.Y + 14, Faint);
+                        RightText(b, f.farmName.Value + " Farm", r.Right - 18, r.Y + 14, Pal.Faint);
                         string date = f.dayOfMonthForSaveGame.HasValue && f.seasonForSaveGame.HasValue && f.yearForSaveGame.HasValue
                             ? Utility.getDateStringFor(f.dayOfMonthForSaveGame.Value, f.seasonForSaveGame.Value, f.yearForSaveGame.Value)
                             : f.dateStringForSaveGame;
-                        Text(b, date, new Vector2(r.X + 64, r.Y + 50), Faint);
+                        Text(b, date, new Vector2(r.X + 64, r.Y + 50), Pal.Faint);
                         string money = Utility.getNumberWithCommas(f.Money);
-                        RightText(b, money, r.Right - 18, r.Y + 50, Faint);
+                        RightText(b, money, r.Right - 18, r.Y + 50, Pal.Faint);
                         Icon(b, Game1.mouseCursors, Coin, r.Right - 18 - (int)Game1.smallFont.MeasureString(money).X - 24, r.Y + 54, 2);
                     }
                 }
-                if (slots.Count == 0) { var first = L.Title.SaveSlot(0); Card(b, first.X, first.Y, first.Width, first.Height); Text(b, "No saves yet.", new Vector2(first.X + 18, first.Y + 34), Faint); }
+                if (slots.Count == 0) { var first = L.Title.SaveSlot(0); Card(b, first.X, first.Y, first.Width, first.Height); Text(b, "No saves yet.", new Vector2(first.X + 18, first.Y + 34), Pal.Faint); }
                 DrawTitleBack(b);
                 var up = L.Title.SaveUp;
                 var down = L.Title.SaveDown;
@@ -2695,7 +2724,7 @@ public partial class Panels
         int x = (ModEntry.W - w) / 2, y = ModEntry.H / 2 - h / 2 + bob;
         Card(b, x, y, w, h);
         float pulse = 0.75f + 0.25f * (float)Math.Sin(Game1.ticks / 8.0);
-        Text(b, text, new Vector2(x + 24, y + (h - size.Y) / 2 + 2), Ink * pulse);
+        Text(b, text, new Vector2(x + 24, y + (h - size.Y) / 2 + 2), Pal.Ink * pulse);
     }
 
     /// <summary>The only skip the game has: a click during the camera rise. Its logo can't be skipped (clicking it
@@ -2816,7 +2845,7 @@ public partial class Panels
         if (Game1.player.ActiveObject is StardewValley.Objects.Furniture f && f.rotations.Value > 1)
         {
             var rotate = L.Aim.Rotate;
-            IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, rotate.X, rotate.Y, rotate.Width, rotate.Height, Color.White, 2f, false);
+            Box(b, BoxSrc, rotate.X, rotate.Y, rotate.Width, rotate.Height, Pal.Card, 2f);
             Item(b, f, rotate.X + 8, rotate.Y + 8, 40);
             Text(b, "Rotate", new Vector2(rotate.X + 54, rotate.Y + 16));
         }
@@ -2831,7 +2860,7 @@ public partial class Panels
         for (int c = 0; c < Cols; c++)
         {
             var r = L.Aim.Slot(c);
-            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), Color.White);
+            b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), Pal.Frame);
             if (c < items.Count && items[c] is Item item)
             {
                 Item(b, item, r.X + 1, r.Y + 2, 48);

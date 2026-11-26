@@ -307,10 +307,12 @@ public sealed class TabSettingsLayout
     public TabSettingsLayout(int w, int h, int rows)
     {
         page = Page(w, h);
-        step = Math.Min(76, page.Height / rows);
+        step = Math.Min(76, page.Height / (rows + 1));
     }
 
-    public Rectangle Row(int i) => new(page.X, page.Y + i * step, page.Width, step - 6);
+    public Rectangle Theme => new(page.X, page.Y, page.Width, step - 6);
+
+    public Rectangle Row(int i) => new(page.X, page.Y + (i + 1) * step, page.Width, step - 6);
 
     public Rectangle Down(int i)
     {

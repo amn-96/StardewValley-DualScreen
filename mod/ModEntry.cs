@@ -340,6 +340,8 @@ public class ModConfig
 {
     public List<string> TabOrder { get; set; } = new() { "Today", "Gifts", "Here", "People", "Bag", "Craft", "Aim" };
     public List<string> HiddenTabs { get; set; } = new();
+    /// <summary>"Auto" follows the Android night mode; otherwise "Light" or "Dark".</summary>
+    public string Theme { get; set; } = "Auto";
     public string LastTab { get; set; } = "Today";
     /// <summary>Write performance numbers to the SMAPI log every 10 s (for troubleshooting stutter).</summary>
     public bool Diagnostics { get; set; } = false;

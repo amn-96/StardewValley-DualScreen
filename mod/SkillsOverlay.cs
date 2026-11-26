@@ -63,8 +63,8 @@ public partial class Panels
         var farmerAt = sk.Portrait.Location + new Point(32, 32);
         DrawFarmer(b, player, farmerAt, 1f, player.bathingClothes.Value ? 108 : 0, player.bathingClothes.Value ? 576 : 0);
         if (night) DrawFarmer(b, player, farmerAt, 1f, 0, 0, Color.DarkBlue * 0.3f);
-        TextIn(b, Fit(player.Name, SkillsLayout.LeftW), sk.Name, 0, Ink);
-        TextIn(b, Fit(player.getTitle(), SkillsLayout.LeftW), sk.Title, 0, Ink);
+        TextIn(b, Fit(player.Name, SkillsLayout.LeftW), sk.Name, 0, Pal.Ink);
+        TextIn(b, Fit(player.getTitle(), SkillsLayout.LeftW), sk.Title, 0, Pal.Ink);
 
         var counts = new (string Id, int Count)[] { ("(O)73", Game1.netWorldState.Value.GoldenWalnuts), ("(O)858", player.QiGems) }.Where(count => count.Count > 0).ToList();
         for (int i = 0; i < counts.Count; i++)
@@ -84,7 +84,7 @@ public partial class Panels
         {
             var (label, iconX, level, buff) = skills[i];
             var row = sk.Row(i);
-            RightText(b, Game1.content.LoadString($"Strings\\StringsFromCSFiles:SkillsPage.cs.{label}"), row.X + SkillsLayout.LabelW, row.Y + (row.Height - (int)Line) / 2 + 2, Ink);
+            RightText(b, Game1.content.LoadString($"Strings\\StringsFromCSFiles:SkillsPage.cs.{label}"), row.X + SkillsLayout.LabelW, row.Y + (row.Height - (int)Line) / 2 + 2, Pal.Ink);
             ShadowedSprite(b, new Rectangle(iconX, 428, 10, 10), new Rectangle(row.X + SkillsLayout.IconX, row.Y + (row.Height - SkillsLayout.IconSize) / 2, SkillsLayout.IconSize, SkillsLayout.IconSize), Color.White);
             for (int s = 0; s < 10; s++)
             {
@@ -96,7 +96,7 @@ public partial class Panels
         }
 
         if (professionPick >= 0) { DrawProfession(b, sk.Profession, professionPick); return; }
-        b.Draw(Game1.staminaRect, sk.Divider, new Color(214, 143, 84));
+        b.Draw(Game1.staminaRect, sk.Divider, Pal.Divider);
         DrawCommunityCenter(b, sk.CC);
         DrawMastery(b, sk.Mastery);
 
@@ -115,7 +115,7 @@ public partial class Panels
         var drops = sk.CounterCell(2);
         int stardrops = Utility.numStardropsFound();
         Icon(b, Game1.mouseCursors_1_6, new Rectangle(stardrops > 0 ? 399 : 421, 314, 12, 14), drops.X, drops.Y + 2, 2);
-        if (stardrops > 0) Text(b, "x " + stardrops, new Vector2(drops.X + 30, drops.Y + 4), stardrops >= 7 ? new Color(160, 30, 235) : Ink);
+        if (stardrops > 0) Text(b, "x " + stardrops, new Vector2(drops.X + 30, drops.Y + 4), stardrops >= 7 ? Pal.Special : Pal.Ink);
     }
 
     /// <summary>Profession chosen at a level-5/10 block, or -1 if that level isn't reached yet.</summary>
@@ -130,7 +130,7 @@ public partial class Panels
         float y = area.Y + Layout.TextTop;
         Text(b, $"{lines[0]} · {Farmer.getSkillDisplayNameFromIndex(RowSkill[pick / 2])} {(pick % 2 + 1) * 5}", new Vector2(x, y));
         y += 32;
-        foreach (var line in lines.Skip(1)) Wrapped(b, line, x, ref y, width, Faint, 2);
+        foreach (var line in lines.Skip(1)) Wrapped(b, line, x, ref y, width, Pal.Faint, 2);
     }
 
     void TapSkills(int x, int y)

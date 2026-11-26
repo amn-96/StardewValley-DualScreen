@@ -109,7 +109,7 @@ game's.
 The top screen keeps just the title art; New, Load, Co-op and Exit live on the bottom, along with
 your save list, and the background follows the game's camera into the night sky when Load opens.
 Loading uses the game's own scroll strip. Exit fully closes the app (Cinderbox otherwise leaves it,
-and its music, running). Swipe the tab strip to scroll it, or hold it for a moment and slide: the strip then spans every tab across the screen's width, and lifting opens the one under your finger (quick with a stylus). A Tabs page lets you hide and reorder tabs (Here slots in after Items for existing setups), and the mod remembers the one
+and its music, running). Swipe the tab strip to scroll it, or hold it for a moment and slide: the strip then spans every tab across the screen's width, and lifting opens the one under your finger (quick with a stylus). A Tabs page lets you cycle the theme (Auto follows Android night mode, Light, Dark: a warm night-cabin palette; game sprites are untouched), hide and reorder tabs (Here slots in after Items for existing setups), and the mod remembers the one
 you used last.
 
 | Load | Tabs |
