@@ -14,12 +14,12 @@ weather, crops ready and dry, the traveling cart and festivals, and this week's 
 
 ![Today tab](screenshots/today.png)
 
-## Gifts
+## Items
 
 Hold an item to see who loves and likes it, and which bundle needs it. Walk up to a villager to see
 their hearts, this week's gifts and what they love. No more wiki tab open beside the game.
 
-![Gifts tab next to Pierre](screenshots/gifts.png)
+![Items tab next to Pierre](screenshots/gifts.png)
 
 ## People
 

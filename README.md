@@ -37,9 +37,9 @@ So this one is, and always will be:
 > makes something the controller makes awkward easy. The bottom screen is not a second copy of the
 > top one: it doesn't mirror the map, repeat the HUD, or reveal anything the game hides from you.
 
-| **Today** | **Gifts** | **Bag** | **Craft** |
+| **Today** | **Items** | **Bag** | **Craft** |
 |---|---|---|---|
-| <a href="docs/screenshots/today.png"><img src="docs/screenshots/today.png" alt="Today"></a> | <a href="docs/screenshots/gifts.png"><img src="docs/screenshots/gifts.png" alt="Gifts"></a> | <a href="docs/screenshots/bag.png"><img src="docs/screenshots/bag.png" alt="Bag"></a> | <a href="docs/screenshots/craft.png"><img src="docs/screenshots/craft.png" alt="Craft"></a> |
+| <a href="docs/screenshots/today.png"><img src="docs/screenshots/today.png" alt="Today"></a> | <a href="docs/screenshots/gifts.png"><img src="docs/screenshots/gifts.png" alt="Items"></a> | <a href="docs/screenshots/bag.png"><img src="docs/screenshots/bag.png" alt="Bag"></a> | <a href="docs/screenshots/craft.png"><img src="docs/screenshots/craft.png" alt="Craft"></a> |
 | Luck, weather, crops, birthdays | Who loves what you hold | Touch inventory, drag, trash, stack | Recipes with have/need |
 | **Aim** | **Chest** | **Shop** | **Shipping bin** |
 | <a href="docs/screenshots/aim.png"><img src="docs/screenshots/aim.png" alt="Aim"></a> | <a href="docs/screenshots/chest.png"><img src="docs/screenshots/chest.png" alt="Chest"></a> | <a href="docs/screenshots/shop.png"><img src="docs/screenshots/shop.png" alt="Shop"></a> | <a href="docs/screenshots/shipping.png"><img src="docs/screenshots/shipping.png" alt="Shipping bin"></a> |

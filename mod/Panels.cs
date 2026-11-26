@@ -406,7 +406,7 @@ public class Panels
             int x = tabRect.X - tabScroll, y = on ? 6 : 2;
             IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, x, y, tabRect.Width, tabRect.Height, on ? Color.White : new Color(200, 160, 120), 2f, false);
             TabIcon(b, visible[i], x + 12, y + 12);
-            Text(b, visible[i].ToString(), new Vector2(x + 56, y + 16), on ? Ink : Faint);
+            Text(b, Label(visible[i].ToString()), new Vector2(x + 56, y + 16), on ? Ink : Faint);
         }
 
         // Edge arrows over a fade, only on sides that have more tabs to scroll to.
@@ -422,6 +422,9 @@ public class Panels
             Icon(b, Game1.mouseCursors, side == 0 ? ArrowLeft : ArrowRight, side == 0 ? 2 : bar.Right - 26, 22, 2);
         }
     }
+
+    // The Gifts tab is shown as Items; the enum and config keep the old name so saved config.json still loads.
+    static string Label(string tabName) => tabName == nameof(Tab.Gifts) ? "Items" : tabName;
 
     /// <summary>A 36x36 icon that says what the tab is for.</summary>
     static Item hoe, workbench;
@@ -1885,7 +1888,7 @@ public class Panels
             int iconY = r.Center.Y - 18, textY = r.Center.Y - 13;
             IClickableMenu.drawTextureBox(b, Game1.mouseCursors, BoxSrc, r.X, r.Y, r.Width, r.Height, shown ? Color.White : new Color(200, 160, 120), 2f, false);
             TabIcon(b, Enum.Parse<Tab>(name), r.X + 16, r.Center.Y - 19);
-            Text(b, name, new Vector2(r.X + 64, textY), shown ? Ink : Faint);
+            Text(b, Label(name), new Vector2(r.X + 64, textY), shown ? Ink : Faint);
             Icon(b, Game1.mouseCursors, shown ? CheckOn : CheckOff, L.TabSettings.Show(i).X, iconY, 4);
             Text(b, "Show", new Vector2(L.TabSettings.Show(i).X + 42, textY), shown ? Ink : Faint);
             if (i > 0) Icon(b, Game1.mouseCursors, ArrowUp, L.TabSettings.Up(i).X + 26, iconY, 3);
