@@ -283,6 +283,7 @@ public class Panels
         if (Showing == Tab.Bag) TapBag(x, y);
         else if (Showing == Tab.Craft) TapCraft(x, y);
         else if (Showing == Tab.People) TapPeople(x, y);
+        else if (Showing == Tab.Gifts) TapGifts(x, y);
         else if (Showing == Tab.Tabs) TapTabSettings(x, y);
         else if (Showing == Tab.Choices) TapChoices(x, y);
         else if (Showing == Tab.Shop) TapShop(x, y);
@@ -676,13 +677,12 @@ public class Panels
             Icon(b, Game1.mouseCursors, Coin, left.X + 88, left.Y + 64, 2);
             Text(b, held.sellToStorePrice().ToString(), new Vector2(left.X + 110, left.Y + 60));
 
-            HeadsRow(b, "Loves it", HeartFull, lovedBy, new Point(left.X + 14, left.Y + 92));
-            HeadsRow(b, "Likes it", HeartEmpty, likedBy, new Point(left.X + 14, left.Y + 192));
+            HeadsRow(b, "Loves it", HeartFull, lovedBy, L.Gifts.Loves);
+            HeadsRow(b, "Likes it", HeartEmpty, likedBy, L.Gifts.Likes);
             if (bundles.Count > 0)
             {
-                Text(b, "Bundle", new Vector2(left.X + 14, left.Y + 292), Faint);
-                float by = left.Y + 316;
-                Wrapped(b, string.Join(", ", bundles), left.X + 14, ref by, left.Width - 28, Color.DarkGreen, L.Gifts.BundleLines);
+                float by = L.Gifts.Bundle.Y;
+                Wrapped(b, "Bundle: " + string.Join(", ", bundles), L.Gifts.Bundle.X, ref by, left.Width - 2 * Layout.TextInset, Color.DarkGreen, L.Gifts.BundleLines);
             }
         }
 
@@ -731,15 +731,42 @@ public class Panels
         }
     }
 
-    /// <summary>A labelled row of villager heads, fixed at 8 per row and two rows.</summary>
-    static void HeadsRow(SpriteBatch b, string label, Rectangle icon, List<NPC> npcs, Point at)
+    const int MaxHeads = GiftsLayout.HeadsPerRow * GiftsLayout.HeadRows;
+
+    /// <summary>A labelled row of villager heads, the tapped one framed.</summary>
+    void HeadsRow(SpriteBatch b, string label, Rectangle icon, List<NPC> npcs, Point at)
     {
         Icon(b, Game1.mouseCursors, icon, at.X, at.Y + 6, 2);
         Text(b, label, new Vector2(at.X + 20, at.Y), Faint);
         if (npcs.Count == 0) { Text(b, "Nobody", new Vector2(at.X, at.Y + 30), Faint); return; }
-        for (int i = 0; i < Math.Min(npcs.Count, 16); i++)
-            Head(b, npcs[i], at.X + i % 8 * 34, at.Y + 26 + i / 8 * 34);
-        if (npcs.Count > 16) Text(b, $"+{npcs.Count - 16}", new Vector2(at.X + 218, at.Y), Faint);
+        for (int i = 0; i < Math.Min(npcs.Count, MaxHeads); i++)
+        {
+            var cell = GiftsLayout.Head(at, i);
+            Head(b, npcs[i], cell.X + 4, cell.Y + 4);
+            if (npcs[i] == headPick) b.Draw(Game1.mouseCursors, cell, new Rectangle(194, 388, 16, 16), Color.White);
+        }
+        if (npcs.Count > MaxHeads) Text(b, $"+{npcs.Count - MaxHeads}", new Vector2(at.X + 218, at.Y), Faint);
+    }
+
+    NPC headPick;
+
+    /// <summary>First tap frames a head; tapping it again opens that villager on People.</summary>
+    void TapGifts(int x, int y)
+    {
+        foreach (var (npcs, at) in new[] { (lovedBy, L.Gifts.Loves), (likedBy, L.Gifts.Likes) })
+            for (int i = 0; i < Math.Min(npcs.Count, MaxHeads); i++)
+            {
+                if (!GiftsLayout.Head(at, i).Contains(x, y)) continue;
+                var npc = npcs[i];
+                if (npc != headPick) { headPick = npc; return; }
+                int row = People().IndexOf(npc);
+                // Heads are only of people you've met, but People also drops anyone between locations.
+                if (row < 0) return;
+                Open(Tab.People);
+                personPick = npc;
+                gridScroll = Math.Clamp(row * PeopleLayout.RowH - L.People.List.Height / 2, 0, MaxGridScroll);
+                return;
+            }
     }
 
     static string Taste(int t) => t switch

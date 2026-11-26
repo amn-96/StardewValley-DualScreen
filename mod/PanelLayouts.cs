@@ -118,19 +118,27 @@ public sealed class TodayLayout
 
 public sealed class GiftsLayout
 {
+    // Heads stay at a crisp 2x (32 px); the 40 px cell is the touch target and room for the selection frame.
+    public const int HeadCell = 40, HeadsPerRow = 6, HeadRows = 2;
     public readonly Rectangle Held, Nearest;
-    public readonly Point VillagerAt;
+    public readonly Point VillagerAt, Loves, Likes, Bundle;
     public readonly int BundleLines;
 
     public GiftsLayout(int w, int h)
     {
         var area = Page(w, h);
-        BundleLines = area.Height >= RoomyPageH ? 5 : 3;
+        BundleLines = area.Height >= RoomyPageH ? 4 : 2;
         area.Height -= Pad;
         Held = TakeLeft(ref area, 296, 12);
         Nearest = area;
-        VillagerAt = new(Nearest.X + 14, Nearest.Y + 12);
+        VillagerAt = new(Nearest.X + TextInset, Nearest.Y + TextTop);
+        Loves = new(Held.X + TextInset, Held.Y + 92);
+        Likes = new(Loves.X, Loves.Y + 26 + HeadRows * HeadCell + 8);
+        Bundle = new(Loves.X, Likes.Y + 26 + HeadRows * HeadCell + 6);
     }
+
+    /// <summary>Head i of a loves/likes row whose label is at <paramref name="label"/>.</summary>
+    public static Rectangle Head(Point label, int i) => Cell(new Point(label.X - 4, label.Y + 26), HeadsPerRow, i, HeadCell, HeadCell);
 }
 
 public sealed class PeopleLayout
