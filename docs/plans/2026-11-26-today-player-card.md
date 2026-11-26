@@ -110,7 +110,7 @@ Do not start until the in-flight crops-card edit has landed; rebase `Stat`/`Draw
 
 - **daybg size unknown** (compressed xnb). Layout constants 136x204 are an estimate; read `Game1.daybg.Bounds` and adjust `PortraitW/H` before writing the test. If larger than ~250 tall the Duo left column (title, walnuts) needs to drop the walnut row below the CC band.
 - **Half-scale farmer in an 80 px card**: 64 px tall sprite leaves ~8 px above and below, overlapping the ~12 px card border by ~4 px. Hair/shoes are transparent at the sprite edge so it should look fine; if not, raise `statH` by 8 in the compact variant (birthdays has ~20 px spare on Duo per `today-before.png`) rather than clipping.
-- **Long names/titles**: no truncate helper exists in the mod. Names can be 15 chars (~130 px) vs 124 px available. Options: show only the name (drop title), or measure with `Game1.smallFont` and drop the title line when it doesn't fit. Needs a decision.
+- **Long names/titles** (decided 2026-11-26): always show both, title then name. Truncate whichever line overflows by measured width with "...". The Here tab's animal roster added a measured-truncation helper; reuse it.
 - **Number digit spacing at 2x**: `NumberSprite.draw(..., 0.5f, ..., spaceBetweenDigits: -2)` reproduces the game's 4 px overlap ratio; verify visually.
 - **Non-integer scales**: the game's text and `NumberSprite` are not pixel-doubled; everything drawn from `mouseCursors` uses integer 2x (the game uses 4x). The portrait frame is 1x, and the Today portrait is 0.5x of the farmer (already used by the load list).
 - **Mastery bar** is a custom draw, not `MasteryTrackerMenu.drawBar` (4x geometry, embedded text). Colours copied from the page.
