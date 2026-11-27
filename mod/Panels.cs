@@ -415,7 +415,7 @@ public partial class Panels
         clouds ??= Game1.content.Load<Texture2D>("Minigames\\Clouds");
         int w = ModEntry.W, h = ModEntry.H;
         bool night = Context.IsWorldReady && Game1.timeOfDay >= 1800;
-        if (night) b.Draw(Game1.mouseCursors, new Rectangle(0, 0, w, h), new Rectangle(639, 858, 1, 184), Color.White);
+        if (night) b.Draw(Game1.mouseCursors, new Rectangle(0, 0, w, h), new Rectangle(639, 898, 1, 144), Color.White);
         else
         {
             b.Draw(Game1.staminaRect, new Rectangle(0, 0, w, h), new Color(64, 136, 248));
@@ -1347,7 +1347,7 @@ public partial class Panels
     void DrawShipped(SpriteBatch b, ShippingMenu menu)
     {
         int w = ModEntry.W, h = ModEntry.H;
-        b.Draw(Game1.mouseCursors, L.Canvas, new Rectangle(639, 858, 1, 184), Color.White);
+        b.Draw(Game1.mouseCursors, L.Canvas, new Rectangle(639, 898, 1, 144), Color.White);
         b.Draw(Game1.mouseCursors, new Vector2(0, h - 96), new Rectangle(0, 737, 639, 48), new Color(30, 62, 50) * 0.5f, 0, Vector2.Zero, 2f, SpriteEffects.None, 0);
         b.Draw(Game1.mouseCursors, new Vector2(0, h - 64), new Rectangle(0, 737, 639, 32), new Color(30, 62, 50), 0, Vector2.Zero, 2f, SpriteEffects.None, 0);
         b.Draw(Game1.mouseCursors, new Vector2(80, h - 52), new Rectangle(653, 880, 10, 10), Color.White, 0, Vector2.Zero, 2f, SpriteEffects.None, 0);
@@ -1376,6 +1376,9 @@ public partial class Panels
         if (final > 0) b.Draw(Game1.staminaRect, L.Canvas, Color.Black * (1f - final / 2000f));
     }
 
+    /// <summary>The game font's own brown is unreadable on the dark card.</summary>
+    static Color? CardInk => Pal.IsDark ? Pal.Ink : null;
+
     MoneyDial totalDial;
 
     /// <summary>The top screen's Total row at its own size: label box, dial and coin. The dial copies the
@@ -1387,7 +1390,7 @@ public partial class Panels
         totalDial ??= new MoneyDial(7, false);
         totalDial.currentValue = gameDial.currentValue;
         Box(b, new Rectangle(384, 373, 18, 18), box.X, box.Y, box.Width, box.Height, Pal.Card, 4f);
-        StardewValley.BellsAndWhistles.SpriteText.drawString(b, menu.categories[last].hoverText, x + 20, y + 4);
+        StardewValley.BellsAndWhistles.SpriteText.drawString(b, menu.categories[last].hoverText, x + 20, y + 4, color: CardInk);
         for (int n = 0; n < 6; n++)
             b.Draw(Game1.mouseCursors, new Vector2(x + 308 + n * 24, y + 12), new Rectangle(355, 476, 7, 11), Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
         totalDial.draw(b, new Vector2(x + 288, y + 20), gameDial.currentValue);
@@ -1400,7 +1403,7 @@ public partial class Panels
         if (enabled) r.Y += (int)Math.Round(Math.Sin(Game1.ticks / 12.0) * 6);
         Box(b, new Rectangle(432, 439, 9, 9), r.X, r.Y, r.Width, r.Height, enabled ? Pal.Card : Pal.Off, 4f);
         int tw = StardewValley.BellsAndWhistles.SpriteText.getWidthOfString(label);
-        StardewValley.BellsAndWhistles.SpriteText.drawString(b, label, r.Center.X - tw / 2, r.Center.Y - 22, 999999, -1, 999999, enabled ? 1f : 0.5f);
+        StardewValley.BellsAndWhistles.SpriteText.drawString(b, label, r.Center.X - tw / 2, r.Center.Y - 22, 999999, -1, 999999, enabled ? 1f : 0.5f, color: CardInk);
     }
 
     void TapShipped(ShippingMenu menu, int x, int y)
@@ -1431,7 +1434,7 @@ public partial class Panels
             Box(b, new Rectangle(432, 439, 9, 9), r.X, r.Y, r.Width, r.Height, Pal.Card, 4f);
             b.Draw(Game1.mouseCursors, new Vector2(r.Center.X - 32, r.Y + 24), ProfessionIcon(choices[k]), Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
             string name = LevelUpMenu.getProfessionTitleFromNumber(choices[k]);
-            StardewValley.BellsAndWhistles.SpriteText.drawString(b, name, r.Center.X - StardewValley.BellsAndWhistles.SpriteText.getWidthOfString(name) / 2, r.Y + 110);
+            StardewValley.BellsAndWhistles.SpriteText.drawString(b, name, r.Center.X - StardewValley.BellsAndWhistles.SpriteText.getWidthOfString(name) / 2, r.Y + 110, color: CardInk);
         }
     }
 

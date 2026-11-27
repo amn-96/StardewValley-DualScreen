@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.1] - 2026-11-26
+
+### Fixed
+- Dark mode: game-font text on cards (end-of-day Total and Continue, level-up profession names) is readable.
+- End-of-day bottom screen shows less of the near-black top of the night sky.
+
 ## [0.6.0] - 2026-11-26
 
 Compatible with RP Duo with dynamic bottom screen layout; OLED burn-in protections and dark mode;
@@ -56,4 +62,5 @@ context-aware "Here" tab and various fixes.
 - Bag: "Stack to chests" second line clears the card border on the Duo.
 - Tapping a half-hidden tab scrolls it fully into view.
 
+[0.6.1]: https://github.com/amn-96/stardew-thor-dual-screen/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/amn-96/stardew-thor-dual-screen/compare/v0.5.2...v0.6.0
