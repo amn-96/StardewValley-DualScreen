@@ -8,7 +8,7 @@ for Stardew Valley running in [Cinderbox](https://github.com/Ekyso/Cinderbox).
 > [!NOTE]
 > **This is a fork.** It's based on [Hung (Eggie) Do's
 > stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen),
-> which was made for the AYN Thor. This fork adds the Retroid Pocket Duo, a layout that sizes
+> which was made for the AYN Thor. This fork adds support the Retroid Pocket Duo, a layout that sizes
 > itself to the screen, a Here tab, a Skills overlay, a dark mode and OLED burn-in protection.
 > See [Changes in this fork](#changes-in-this-fork). The original project is GPL-3.0, and so is
 > this fork.
@@ -16,12 +16,6 @@ for Stardew Valley running in [Cinderbox](https://github.com/Ekyso/Cinderbox).
 | Retroid Pocket Duo (light) | Retroid Pocket Duo (dark) | AYN Thor (original) |
 |---|---|---|
 | <img src="docs/screenshots/duo/today-light.png" alt="Today, light"> | <img src="docs/screenshots/duo/today-dark.png" alt="Today, dark"> | <img src="docs/screenshots/title.png" alt="Title screen on the Thor"> |
-
-> [!CAUTION]
-> **This mod is free.** If you paid for it, ask for a refund. Get this fork from its
-> [releases page](../../releases) and the original from
-> [upstream](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen). Builds from
-> anywhere else may have been changed.
 
 ## Changes in this fork
 
@@ -109,7 +103,7 @@ Every menu goes through the game's own code, so prices, rules and sounds are exa
 ## Requirements
 
 - AYN Thor or Retroid Pocket Duo (the bottom screen is the Android "presentation" display). Other
-  dual-screen devices may work; the layout sizes itself to the screen.
+  dual-screen devices may work; the layout sizes itself to the screen but it is only unit tested on the Thor and playtested on the RP Duo.
 - [Cinderbox](https://github.com/Ekyso/Cinderbox) with its SMAPI.
 
 > [!IMPORTANT]
@@ -133,7 +127,7 @@ Cinderbox runs SMAPI inside the same Android process as the game, so a mod can r
 directly. This one opens a `Presentation` window on the second display, draws each panel offscreen
 with the game's own `SpriteBatch`, textures and fonts, and copies the pixels into that window a few
 times a second (30 on Aim). Touches are read on the Android side and replayed on the game thread as
-clicks on the game's own menus, so the game decides what every tap does.
+clicks on the game's own menus, so menu operations work directly on the second screen where they are shown.
 
 ## Build
 
