@@ -3,6 +3,17 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.7.0] - 2026-12-14
+
+### Added
+- `SwapScreens` option in `config.json` (default `false`): puts the game on the second screen and the panels
+  on the built-in one, for example with an external display attached above the handheld. Takes effect at launch.
+  Tested on the Retroid Pocket Duo (game on the bottom, panels on the 1080p top screen).
+
+### Fixed
+- Launching the game on the second screen (for example from a launcher) no longer draws the panels on top of
+  the game; they go to whichever screen the game isn't on.
+
 ## [0.6.1] - 2026-11-26
 
 ### Fixed
