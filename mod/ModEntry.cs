@@ -26,7 +26,8 @@ public class ModEntry : Mod
     public static int W, H;
 
     Activity activity;
-    Presentation window;
+    Dialog window;
+    bool swapScreens;
     ImageView view;
     readonly RenderTarget2D[] targets = new RenderTarget2D[2];
     SpriteBatch batch;
@@ -44,7 +45,9 @@ public class ModEntry : Mod
     public override void Entry(IModHelper helper)
     {
         panels = new Panels(helper, Monitor);
-        diagnostics = panels.diagnostics = helper.ReadConfig<ModConfig>().Diagnostics;
+        var config = helper.ReadConfig<ModConfig>();
+        diagnostics = panels.diagnostics = config.Diagnostics;
+        swapScreens = config.SwapScreens;
         helper.Events.GameLoop.GameLaunched += (_, _) => OpenWindow();
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
         helper.Events.GameLoop.DayStarted += (_, _) => panels.Crops.Invalidate();
@@ -65,13 +68,21 @@ public class ModEntry : Mod
                 var displays = dm.GetDisplays(DisplayManager.DisplayCategoryPresentation);
                 if (displays.Length == 0) { Monitor.Log("No second screen found.", LogLevel.Warn); return; }
 
+                // Presentation displays never include the built-in one, so a game launched on the second
+                // screen gets the panels on the built-in screen rather than on top of itself.
+                bool gameOnBuiltIn = activity.WindowManager.DefaultDisplay.DisplayId == Display.DefaultDisplay;
+                // Android won't give the game a window on the built-in screen from the second one, so a swap keeps
+                // the activity where it is and trades views: the game's GL view moves into the Presentation.
+                bool swap = swapScreens && gameOnBuiltIn;
+                var panelDisplay = gameOnBuiltIn && !swap ? displays[0] : dm.GetDisplay(Display.DefaultDisplay);
+
                 var displaySize = new Point();
-                displays[0].GetRealSize(displaySize);
+                panelDisplay.GetRealSize(displaySize);
                 W = displaySize.X / 2;
                 H = displaySize.Y / 2;
                 bytes = new[] { new byte[W * H * 4], new byte[W * H * 4] };
                 panels.Resize(W, H);
-                Monitor.Log($"Bottom screen {displaySize.X}x{displaySize.Y}: drawing a {W}x{H} canvas.", LogLevel.Info);
+                Monitor.Log($"Panel screen {displaySize.X}x{displaySize.Y}{(swap ? " (swapped)" : "")}: drawing a {W}x{H} canvas.", LogLevel.Info);
 
                 // Before the view exists: Render posts to these as soon as it sees the view.
                 ui = new Android.OS.Handler(Android.OS.Looper.MainLooper!);
@@ -80,7 +91,7 @@ public class ModEntry : Mod
                 applyCare = new Java.Lang.Runnable(ApplyCare);
                 window = new Presentation(activity, displays[0]);
                 // Never take key focus: the pad must keep driving the game.
-                window.Window.AddFlags(WindowManagerFlags.NotFocusable);
+                (swap ? activity.Window : window.Window).AddFlags(WindowManagerFlags.NotFocusable);
                 view = new ImageView(activity);
                 view.SetScaleType(ImageView.ScaleType.FitXy);
                 view.SetBackgroundColor(Android.Graphics.Color.Black);
@@ -93,7 +104,18 @@ public class ModEntry : Mod
                     if (view.Width > 0)
                         touches.Enqueue((e.Event.ActionMasked, (int)(e.Event.GetX() * W / view.Width), (int)(e.Event.GetY() * H / view.Height)));
                 };
-                window.SetContentView(view);
+                if (swap)
+                {
+                    var content = activity.FindViewById<ViewGroup>(Android.Resource.Id.Content);
+                    var gameView = content.GetChildAt(0);
+                    content.RemoveView(gameView);
+                    window.SetContentView(gameView);
+                    // The Presentation now has key focus, and its views don't handle D-pad keys (the stick comes as
+                    // motion events, which the game view does take); hand keys to the activity as before the swap.
+                    window.KeyPress += (_, e) => e.Handled = activity.DispatchKeyEvent(e.Event);
+                    content.AddView(view);
+                }
+                else window.SetContentView(view);
                 window.Show();
                 ui.PostDelayed(exitCheck, 500);
             }
@@ -345,4 +367,6 @@ public class ModConfig
     public string LastTab { get; set; } = "Today";
     /// <summary>Write performance numbers to the SMAPI log every 10 s (for troubleshooting stutter).</summary>
     public bool Diagnostics { get; set; } = false;
+    /// <summary>Put the game on the second screen and the panels on the built-in one. Takes effect at launch.</summary>
+    public bool SwapScreens { get; set; } = false;
 }
