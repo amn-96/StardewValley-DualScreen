@@ -1,0 +1,66 @@
+name: Release
+
+# Releases the version in mod/manifest.json. Push main to GitHub first: both tags land on this commit.
+# Other branches only build.
+on:
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: selfhost-runner
+    env:
+      DOTNET_INSTALL_DIR: /data/cache/dotnet
+      NUGET_PACKAGES: /data/cache/nuget
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v6
+      - uses: https://github.com/actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore the game assemblies
+        run: |
+          git fetch --depth=1 origin dev-refs
+          git restore --source=FETCH_HEAD --worktree -- refs droiddeck/refs
+
+      - run: dotnet test tests/LayoutTests.csproj
+
+      - name: Build both packages
+        run: |
+          version=$(jq -r .Version mod/manifest.json)
+          dotnet build mod/DualScreen.csproj -c Release -p:DebugType=none
+          mkdir SVDualScreen
+          cp mod/bin/Release/net10.0/DualScreen.dll mod/manifest.json SVDualScreen/
+          python3 -m zipfile -c "SVDualScreen-$version.zip" SVDualScreen/
+
+          dotnet build droiddeck/mod -c Release -p:DebugType=none
+          curl -fsSL -o "$RUNNER_TEMP/pack.py" https://raw.githubusercontent.com/Droid-Deck/DroidDeck-Companion-Template/afb0afb009f4bc140488844d3acdb7a9fb995795/tools/pack.py
+          python3 -I "$RUNNER_TEMP/pack.py" droiddeck/package --out .
+          # fails when companion.json and manifest.json disagree on the version
+          test -f "svdualscreen-$version.ddcompanion"
+
+      - name: Publish to GitHub, then Forgejo
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_RELEASE_TOKEN: ${{ secrets.GH_RELEASE_TOKEN }}
+          FORGEJO_TOKEN: ${{ github.token }}
+          GH_REPO: amn-96/StardewValley-DualScreen
+        run: |
+          set -o pipefail
+          version=$(jq -r .Version mod/manifest.json)
+          notes=$(awk -v v="$version" '/^## \[/ { on = index($0, "[" v "]") } on' CHANGELOG.md)
+          release=$(jq -n --arg v "$version" --arg sha "${{ github.sha }}" --arg notes "$notes" \
+            '{tag_name: "v\($v)", target_commitish: $sha, name: "SVDualScreen \($v)", body: $notes, prerelease: ($v | contains("-"))}')
+
+          gh_id=$(curl -fsS -X POST -H "Authorization: Bearer $GH_RELEASE_TOKEN" -d "$release" \
+            "https://api.github.com/repos/$GH_REPO/releases" | jq -r .id)
+          api="${{ github.server_url }}/api/v1/repos/${{ github.repository }}"
+          forgejo_id=$(curl -fsS -X POST -H "Authorization: token $FORGEJO_TOKEN" -H "Content-Type: application/json" -d "$release" \
+            "$api/releases" | jq -r .id)
+
+          for asset in "SVDualScreen-$version.zip" "svdualscreen-$version.ddcompanion"; do
+            curl -fsS -o /dev/null -X POST -H "Authorization: Bearer $GH_RELEASE_TOKEN" -H "Content-Type: application/zip" \
+              --data-binary "@$asset" "https://uploads.github.com/repos/$GH_REPO/releases/$gh_id/assets?name=$asset"
+            curl -fsS -o /dev/null -X POST -H "Authorization: token $FORGEJO_TOKEN" -F "attachment=@$asset" \
+              "$api/releases/$forgejo_id/assets?name=$asset"
+          done
