@@ -11,15 +11,7 @@ bottom screen (Droid Deck 0.9.0 or later, Steam copy of the game).
     dotnet build droiddeck/mod -c Release
     python3 <DroidDeck-Companion-Template>/tools/pack.py droiddeck/package --out droiddeck/dist
 
-## Install
-
-Copy the `.ddcompanion` to `Download/DroidDeck/Companions` on the device and import it from More > Companions.
-Turn it on for Stardew Valley, then restart the game. Turn off the `stardew-dual-screen` package first.
-Stardew also needs a DroidDeck-Proton build and the **Performance + TSO** FEX preset (both below).
-
-On a 4:3 bottom screen such as the Retroid Pocket Duo's, Droid Deck's top bar leaves black bars beside the panels.
-Tap the bar's up arrow (**Hide bar**) to fill the screen. The bar returns when you switch panels, and the small tab
-that brings it back covers part of the panel's tab strip.
+To install a release, see [Install](../README.md#droid-deck). The reasons for its settings are below.
 
 ## Proton build
 
@@ -39,8 +31,8 @@ an Extreme preset, and a preset picked for Stardew itself overrides it.
 
 Droid Deck needs a second display, so fake one:
 
-1. `adb shell settings put global overlay_display_devices 1280x960/380` (roughly a Retroid Pocket Duo's bottom
-   screen), or pick a preset in Developer options > Simulate secondary displays.
+1. `adb shell settings put global overlay_display_devices 1280x960/320` (a Retroid Pocket Duo's bottom screen;
+   `1240x1080/369` is about an AYN Thor's), or pick a preset in Developer options > Simulate secondary displays.
 2. In Droid Deck, set Dual screen sessions to **On**.
 3. Start the game and choose **Companion** in the floating screen's panel picker.
 
@@ -54,7 +46,7 @@ To start a save without touching the second screen, set `KeepStartupButtons` to 
 
 ## What to measure
 
-`SMAPI-latest.txt` gets the panel size once and, every 10 s:
+`SMAPI-latest.txt` gets the page and canvas size whenever they change and, every 10 s:
 
     N frames: X KB avg, Y KB max, pack Z ms, page round trip A ms avg B ms max, C too big to send
 

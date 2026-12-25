@@ -1,110 +1,55 @@
 # SVDualScreen
 
-Stardew Valley dual-screen companion for the AYN Thor and Retroid Pocket Duo.
+A free SMAPI mod that turns a dual-screen Android handheld's second screen into a touch companion for Stardew Valley,
+on the AYN Thor and Retroid Pocket Duo. Runs under [Cinderbox](https://github.com/Ekyso/Cinderbox) or, in beta, Droid Deck.
 
-A free SMAPI mod that turns a dual-screen Android handheld's second screen into a touch companion
-for Stardew Valley running in [Cinderbox](https://github.com/Ekyso/Cinderbox).
+A fork of [stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen), changed since
+November 2026 ([changelog](CHANGELOG.md)). See [Credits](#credits).
 
-> [!NOTE]
-> **This is a fork.** It's based on [Hung (Eggie) Do's
-> stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen),
-> which was made for the AYN Thor. This fork adds support the Retroid Pocket Duo, a layout that sizes
-> itself to the screen, a Here tab, a Skills overlay, a dark mode and OLED burn-in protection.
-> See [Changes in this fork](#changes-in-this-fork). The original project is GPL-3.0, and so is
-> this fork.
-
-| Retroid Pocket Duo (light) | Retroid Pocket Duo (dark) | AYN Thor (original) |
+| **Today** | **Here** | **Items** |
 |---|---|---|
-| <img src="docs/screenshots/duo/today-light.png" alt="Today, light"> | <img src="docs/screenshots/duo/today-dark.png" alt="Today, dark"> | <img src="docs/screenshots/title.png" alt="Title screen on the Thor"> |
+| <img src="docs/screenshots/duo/today-light.png" alt="Today"> | <img src="docs/screenshots/duo/here-farm-light.png" alt="Here"> | <img src="docs/screenshots/duo/items-light.png" alt="Items"> |
+| **People** | **Skills** | **Dark mode** |
+| <img src="docs/screenshots/duo/people-light.png" alt="People"> | <img src="docs/screenshots/duo/skills-profession-light.png" alt="Skills"> | <img src="docs/screenshots/duo/here-fish-dark.png" alt="Dark mode"> |
 
-## Changes in this fork
+More, including dark mode and the Thor: [gallery](docs/GALLERY.md).
 
-Changed from upstream starting November 2026. The full list is in the [changelog](CHANGELOG.md).
+## Goals
 
-- **Retroid Pocket Duo support.** The layout used to be hard-coded for the Thor. It's now worked
-  out from the bottom screen's size, so the Thor (620×540) and the Duo (640×480) both fill
-  their screens.
-- **Here tab.** Context for wherever you're standing: fish biting now, villagers present, animals
-  (petted, fed, hay), crop and fruit-tree tables, Monster Slayer goals, and which shops are open.
-- **Today.** A player card that opens a Skills overlay; tap a profession box to read it.
-- **Items** (renamed from Gifts). Collection flags, crop plans for seeds, and tap-to-select heads.
-- **Tab picker.** Hold the tab strip and slide down a list of every tab.
-- **Dark mode.** Auto (follows Android), Light or Dark, from the Tabs page.
-- **OLED care.** The picture shifts a pixel every two minutes, dims after two idle minutes and
-  goes dark after ten.
+Stardew Valley is one of my favorite games, and it benefits greatly from a dual-screen companion: character and item
+references, and general information about what's around you. I tried a few existing projects, but they were all designed
+for the Thor (hard-coded to it, in fact) and some seemed abandoned, with weird issues. So I forked one and fixed it, with
+support for the Duo as well as the Thor. The point is to spend less time digging through wiki pages.
 
-### Retroid Pocket Duo screenshots
+- **Add, don't duplicate.** No minimap repeating the top screen, no second clock or money readout.
+- **Don't change the game.** No free items, money or skips. Menu actions go through the game's own code, so prices and
+  rules are the game's.
+- **Stay out of the way.** Your controller stays in charge, and the panels never hold the screen awake.
 
-| **Today** | **Skills** | **Here: farm** | **Here: coop** |
-|---|---|---|---|
-| <img src="docs/screenshots/duo/today-light.png" alt="Today"> | <img src="docs/screenshots/duo/skills-profession-light.png" alt="Skills with a profession"> | <img src="docs/screenshots/duo/here-farm-light.png" alt="Here on the farm"> | <img src="docs/screenshots/duo/here-coop-light.png" alt="Here in a coop"> |
-| **Here: river** | **Items** | **People** | **Tab picker** |
-| <img src="docs/screenshots/duo/here-fish-light.png" alt="Here by the river"> | <img src="docs/screenshots/duo/items-light.png" alt="Items"> | <img src="docs/screenshots/duo/people-light.png" alt="People"> | <img src="docs/screenshots/duo/picker-light.png" alt="Tab picker"> |
-| **Dark: Today** | **Dark: Here** | **Dark: shop** | **Dark: tabs** |
-| <img src="docs/screenshots/duo/today-dark.png" alt="Today, dark"> | <img src="docs/screenshots/duo/here-fish-dark.png" alt="Here, dark"> | <img src="docs/screenshots/duo/shop-dark.png" alt="Shop, dark"> | <img src="docs/screenshots/duo/tabs-dark.png" alt="Tabs, dark"> |
+## Features
 
-Every Duo shot comes in light and dark: [docs/screenshots/duo](docs/screenshots/duo).
+- **Today:** luck, weather, crops, birthdays and events, plus a skills overview for your character.
+- **Here:** what's around you, such as animals to look after, fish biting now and when your crops will be ready.
+- **Items:** what people think of what you're holding, calling out anyone nearby. Tap a portrait to jump to People.
+- **People:** where everyone is, and what they like and dislike.
+- **Bag, Craft and Aim:** manage your inventory, craft, and place items by tapping a tile.
+- **Game menus:** touch versions of shops, shipping, chests, geodes, bundles and the title screen.
+- **Your tabs:** hide or reorder them, and hold the tab strip for a quick switcher (nice with a stylus).
+- **Dark mode and OLED burn-in protection.**
+- **Sizes itself to the screen.** I've tested my Duo, the original Thor layout and a quick 16:9 run. If you try something
+  else, such as a screen attachment or a TV with the handheld as the controller, open an issue and say how it went. It
+  would probably need its own layout.
 
-## Why this exists
-
-*From the original project, which this fork shares:*
-
-A few dual-screen projects for handhelds have appeared recently that put basic features behind a
-paywall or ship closed builds, often quickly assembled and hard to inspect. I think a mod that
-runs inside your game, next to your save files, should be something you can read before you trust
-it.
-
-So this one is, and always will be:
-
-> [!IMPORTANT]
-> **Free and open source, forever.** No paid tier, no Patreon-only build, no feature held back.
-> Every line that runs on your device is in this repository under the [GPL-3.0](LICENSE): read it,
-> build it yourself, or point someone you trust at it. Any fork, including a paid one, has to stay
-> open too.
-
-> [!IMPORTANT]
-> **Built with AI.** Both the original and this fork were written with heavy help from an AI coding
-> assistant (Claude), directed, tested and reviewed on real hardware by their authors. The fork's
-> changes were tested on a Retroid Pocket Duo only.
-
-## What it adds
-
-*The original Thor screenshots, which still apply to the Thor:*
-
-> [!TIP]
-> **It adds, it never duplicates.** Every feature either gives you something the game doesn't, or
-> makes something the controller makes awkward easy. The bottom screen is not a second copy of the
-> top one: it doesn't mirror the map, repeat the HUD, or reveal anything the game hides from you.
-
-| **Today** | **Items** | **Bag** | **Craft** |
-|---|---|---|---|
-| <a href="docs/screenshots/today.png"><img src="docs/screenshots/today.png" alt="Today"></a> | <a href="docs/screenshots/gifts.png"><img src="docs/screenshots/gifts.png" alt="Items"></a> | <a href="docs/screenshots/bag.png"><img src="docs/screenshots/bag.png" alt="Bag"></a> | <a href="docs/screenshots/craft.png"><img src="docs/screenshots/craft.png" alt="Craft"></a> |
-| Luck, weather, crops, birthdays | Who loves what you hold | Touch inventory, drag, trash, stack | Recipes with have/need |
-| **Aim** | **Chest** | **Shop** | **Shipping bin** |
-| <a href="docs/screenshots/aim.png"><img src="docs/screenshots/aim.png" alt="Aim"></a> | <a href="docs/screenshots/chest.png"><img src="docs/screenshots/chest.png" alt="Chest"></a> | <a href="docs/screenshots/shop.png"><img src="docs/screenshots/shop.png" alt="Shop"></a> | <a href="docs/screenshots/shipping.png"><img src="docs/screenshots/shipping.png" alt="Shipping bin"></a> |
-| Tap a tile to place or use a tool | Tap to take or store | Buy 1/5/25, sell any amount | Pick an amount to ship |
-| **Clint's geodes** | **Title screen** | **People** | **Tabs** |
-| <a href="docs/screenshots/geodes.png"><img src="docs/screenshots/geodes.png" alt="Clint's geodes"></a> | <a href="docs/screenshots/title.png"><img src="docs/screenshots/title.png" alt="Title screen"></a> | <a href="docs/screenshots/people.png"><img src="docs/screenshots/people.png" alt="People"></a> | <a href="docs/screenshots/tabs.png"><img src="docs/screenshots/tabs.png" alt="Tabs"></a> |
-| Tap a geode to crack it | Buttons on the bottom | Where everyone is right now | Hide and reorder tabs |
-
-Every menu goes through the game's own code, so prices, rules and sounds are exactly the game's.
-**[Read the full feature guide →](docs/FEATURES.md)**
-
-## What it deliberately doesn't do
-
-- **No duplicates.** No minimap that just repeats the top screen, no second copy of the clock or
-  money.
-- **Nothing that changes the game.** No free items, money or skips. It only saves you a trip to the
-  wiki or a walk around town: gift tastes, where people are, what a recipe needs.
-- **No keep-awake.** The panel hides when the device sleeps and never holds the screen on.
-- **Your controller stays in charge.** The bottom window never takes button focus, and touching it
-  doesn't switch the game into mouse mode.
+Tab by tab: [feature guide](docs/FEATURES.md).
 
 ## Requirements
 
-- AYN Thor or Retroid Pocket Duo (the bottom screen is the Android "presentation" display). Other
-  dual-screen devices may work; the layout sizes itself to the screen but it is only unit tested on the Thor and playtested on the RP Duo.
-- [Cinderbox](https://github.com/Ekyso/Cinderbox) with its SMAPI.
+- AYN Thor or Retroid Pocket Duo. Other dual-screen devices may work; the Thor layout is unit tested, and playtesting
+  has been on the Duo.
+- One of:
+  - [Cinderbox](https://github.com/Ekyso/Cinderbox) with its SMAPI.
+  - Droid Deck 0.9.0 or later with the Steam copy of the game.
+- I haven't tried it with SMAPI on the Play Store version of the game.
 
 > [!IMPORTANT]
 > **Bring your own game.** You need your own copy of Stardew Valley from
@@ -113,23 +58,40 @@ Every menu goes through the game's own code, so prices, rules and sounds are exa
 
 ## Install
 
-1. Download `SVDualScreen` from the [releases page](../../releases), or build it (below).
-2. Copy the folder to `/sdcard/StardewValley/desktop/Mods/SVDualScreen/`. If you had the original
-   (`Mods/ThorDualScreen`), delete it: both draw on the bottom screen.
+> [!WARNING]
+> Back up your saves before trying any new mod (Cinderbox keeps them in `/sdcard/StardewValley/desktop/Saves`).
+
+### Cinderbox
+
+1. Download `SVDualScreen-<version>.zip` from the [releases page](../../releases), or build it (below).
+2. Add the zip as a mod, or copy its folder to `/sdcard/StardewValley/desktop/Mods/SVDualScreen/`. If you had the
+   original (`Mods/ThorDualScreen`), delete it: both draw on the bottom screen.
 3. Start the game from Cinderbox. The bottom screen lights up on the title screen.
 
-To run the panels on Droid Deck with the Steam copy of the game, see [droiddeck/README.md](droiddeck/README.md).
+### Droid Deck
 
-> [!WARNING]
-> Back up `/sdcard/StardewValley/desktop/Saves` before trying any new mod.
+Droid Deck support is in the 0.8.0 pre-releases.
+
+1. Download `svdualscreen-<version>.ddcompanion` from the [releases page](../../releases).
+2. Copy it to `Download/DroidDeck/Companions` on the device and import it from **More > Companions**.
+3. Turn off the `stardew-dual-screen` package if you have it, then turn SVDualScreen on for Stardew Valley. It installs
+   SMAPI for you.
+4. In Stardew's settings in Droid Deck, set the compatibility tool to a **DroidDeck-Proton** build (not DroidDeck-Bionic,
+   where SMAPI crashes) and the FEX preset to **Performance + TSO** (under an Extreme preset the game hangs at launch).
+5. Restart the game. If the second screen doesn't show the panels, pick **Companion** in its panel picker.
+
+The panels take the closest of three layouts (Thor, Duo, or Duo under Droid Deck's top bar) and switch when you hide or
+show the bar. A screen of another shape gets black bars.
 
 ## How it works
 
-Cinderbox runs SMAPI inside the same Android process as the game, so a mod can reach Android
-directly. This one opens a `Presentation` window on the second display, draws each panel offscreen
-with the game's own `SpriteBatch`, textures and fonts, and copies the pixels into that window a few
-times a second (30 on Aim). Touches are read on the Android side and replayed on the game thread as
-clicks on the game's own menus, so menu operations work directly on the second screen where they are shown.
+Cinderbox runs SMAPI inside the same Android process as the game, so a mod can reach Android directly. This one opens a
+`Presentation` window on the second display, draws each panel offscreen with the game's own `SpriteBatch`, textures and
+fonts, and copies the pixels into that window a few times a second (30 on Aim). Touches are read on the Android side and
+replayed on the game thread as clicks on the game's own menus.
+
+On Droid Deck the mod runs inside the Windows game and streams the same frames to a web page on the bottom screen. See
+[droiddeck/README.md](droiddeck/README.md) for building and testing it.
 
 ## Build
 
@@ -148,40 +110,19 @@ adb push mod/bin/Release/net10.0/DualScreen.dll mod/manifest.json /sdcard/Starde
 
 ## Credits
 
-This mod stands on other people's work. Thank you to:
+- **[Hung (Eggie) Do](https://github.com/hung-eggie-do-covergo)** wrote the original
+  [stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen). This fork is very much
+  grounded in his work, and most of the mod is still his.
+- **[ConcernedApe](https://www.stardewvalley.net/)** made Stardew Valley. The panels draw from your own copy of the game.
+- **[Ekyso](https://github.com/Ekyso)** made [Cinderbox](https://github.com/Ekyso/Cinderbox) and
+  [SMAPI for Cinderbox](https://github.com/Ekyso/SMAPI-For-Cinderbox).
+- **[Pathoschild](https://github.com/Pathoschild)** and contributors made [SMAPI](https://smapi.io).
 
-**Where it started**
-- **[Hung (Eggie) Do](https://github.com/hung-eggie-do-covergo)** for the original
-  [stardew-thor-dual-screen](https://github.com/hung-eggie-do-covergo/stardew-thor-dual-screen).
-  This repository is a fork of it, and most of the mod is still their work.
-
-**What it runs on**
-- **[ConcernedApe](https://www.stardewvalley.net/)** for Stardew Valley. Every sprite on the bottom
-  screen is drawn live from your own copy of the game; none of the game's art or code is in this
-  repository.
-- **[Ekyso](https://github.com/Ekyso)** for [Cinderbox](https://github.com/Ekyso/Cinderbox) and
-  [SMAPI for Cinderbox](https://github.com/Ekyso/SMAPI-For-Cinderbox), which make desktop Stardew
-  and its mods run on Android in the first place.
-- **[Pathoschild](https://github.com/Pathoschild)** and the SMAPI contributors for
-  [SMAPI](https://smapi.io), the modding API everything here plugs into.
-- The **[MonoGame](https://monogame.net/)** team, and Microsoft's
-  **[.NET for Android](https://github.com/dotnet/android)**, whose Android bindings let a game mod
-  open a window on a second screen.
-- **[AYN](https://www.ayntec.com/)** for the Thor and **[Retroid](https://www.goretroid.com/)**
-  for the Pocket Duo.
-
-**What showed the way**
-- The Nintendo DS and 3DS games that worked out what a second screen is for, especially
-  *Animal Crossing: New Leaf* and *Story of Seasons*: touch items, quick reference, nothing you
-  have to watch during action.
-
-**What it was built with**
-- [ILSpy](https://github.com/icsharpcode/ILSpy) by the ICSharpCode team, for reading how the game's
-  own menus work so the mod can call them instead of reimplementing them.
-- [Claude](https://claude.com/claude-code) by Anthropic, as a coding assistant.
+The original and this fork were written with heavy help from an AI coding assistant (Claude), directed, tested and
+reviewed on real hardware by their authors.
 
 ## Licence
 
-[GPL-3.0](LICENSE), as upstream. Copyright of the original code stays with its author; this fork's
-changes are released under the same licence. Stardew Valley and its assets belong to ConcernedApe; this licence covers only
-the code in this repository.
+[GPL-3.0](LICENSE), as upstream. Copyright of the original code stays with its author; this fork's changes are released
+under the same licence. Stardew Valley and its assets belong to ConcernedApe; this licence covers only the code in this
+repository.
