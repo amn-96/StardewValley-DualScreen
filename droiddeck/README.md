@@ -16,6 +16,12 @@ bottom screen (Droid Deck 0.9.0 or later, Steam copy of the game).
 Copy the `.ddcompanion` to `Download/DroidDeck/Companions` on the device and import it from More > Companions.
 Turn it on for Stardew Valley, then restart the game. Turn off the `stardew-dual-screen` package first.
 
+## Proton build
+
+Set Stardew's compatibility tool to a **DroidDeck-Proton** build, not DroidDeck-Bionic. Bionic sends a game's
+output to a log file, so there is no console, and SMAPI crashes setting its window title
+(`IOException: Invalid access`).
+
 ## FEX preset
 
 Droid Deck's Extreme presets turn off FEX's self-modifying-code checks, and Stardew (.NET) then spins at launch
