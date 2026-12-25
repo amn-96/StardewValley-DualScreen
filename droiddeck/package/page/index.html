@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>SVDualScreen</title>
+  <script src="/droiddeck/bridge.js"></script>
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas { image-rendering: pixelated; touch-action: none; }
+    p { position: fixed; color: #b99d7b; font: 16px system-ui, sans-serif; pointer-events: none; }
+    [hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <canvas></canvas>
+  <p id="waiting">Waiting for Stardew Valley</p>
+  <script>
+    const canvas = document.querySelector("canvas");
+    const screen2d = canvas.getContext("2d", { alpha: false });
+    const actions = { pointerdown: 0, pointermove: 1, pointerup: 2, pointercancel: 3 };
+
+    function fit(width, height) {
+      canvas.width = width;
+      canvas.height = height;
+      canvas.style.width = `min(100vw, ${100 * width / height}vh)`;
+      canvas.style.aspectRatio = `${width} / ${height}`;
+    }
+    fit(640, 480);
+
+    async function draw(width, height, base64) {
+      const packed = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const unpacked = new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate"));
+      const pixels = new Uint8ClampedArray(await new Response(unpacked).arrayBuffer());
+      if (canvas.width !== width || canvas.height !== height) fit(width, height);
+      screen2d.putImageData(new ImageData(pixels, width, height), 0, 0);
+      document.getElementById("waiting").hidden = true;
+    }
+
+    // Decoding is async; chain it so frames land in order.
+    let drawing = Promise.resolve();
+    droiddeck.onMessage((line) => {
+      const [kind, ...rest] = line.split(" ");
+      if (kind === "f") {
+        drawing = drawing
+          .then(() => draw(Number(rest[0]), Number(rest[1]), rest[2]))
+          .catch(console.error)
+          .finally(() => droiddeck.send("ack"));
+      } else if (kind === "care") {
+        const [alpha, dx, dy] = rest.map(Number);
+        canvas.style.opacity = alpha;
+        canvas.style.transform = `translate(${dx * canvas.clientWidth / canvas.width}px, ${dy * canvas.clientHeight / canvas.height}px)`;
+      }
+    });
+
+    droiddeck.onStatus((status) => {
+      document.getElementById("waiting").hidden = status === "connected";
+      if (status !== "connected") return;
+      const dark = matchMedia("(prefers-color-scheme: dark)").matches ? 1 : 0;
+      droiddeck.send(`hello ${innerWidth} ${innerHeight} ${devicePixelRatio} ${dark}`);
+    });
+
+    for (const [type, action] of Object.entries(actions)) {
+      canvas.addEventListener(type, (e) => {
+        if (!e.isPrimary || (type === "pointermove" && !e.buttons)) return;
+        if (type === "pointerdown") canvas.setPointerCapture(e.pointerId);
+        const x = Math.round(e.offsetX * canvas.width / canvas.clientWidth);
+        const y = Math.round(e.offsetY * canvas.height / canvas.clientHeight);
+        droiddeck.send(`t ${action} ${x} ${y}`);
+      });
+    }
+  </script>
+</body>
+</html>

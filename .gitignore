@@ -11,3 +11,8 @@ BRIEF.md
 
 # Dev screenshots live on the private dev-refs branch
 devshots/
+
+# Droid Deck build output.
+droiddeck/package/game/
+droiddeck/package/LICENSE
+droiddeck/dist/

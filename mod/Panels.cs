@@ -66,10 +66,7 @@ public partial class Panels
 
     static readonly string[] Themes = { "Auto", "Light", "Dark" };
 
-    void UpdateTheme() => Pal = config.Theme == "Dark" || config.Theme == "Auto" && SystemNightMode ? Palette.Dark : Palette.Light;
-
-    static bool SystemNightMode =>
-        (Microsoft.Xna.Framework.Game.Activity.Resources.Configuration.UiMode & Android.Content.Res.UiMode.NightMask) == Android.Content.Res.UiMode.NightYes;
+    void UpdateTheme() => Pal = config.Theme == "Dark" || config.Theme == "Auto" && ModEntry.SystemNightMode ? Palette.Dark : Palette.Light;
 
     /// <summary>Tabs in the strip, in the player's order; the Tabs settings tab is always last.</summary>
     List<Tab> Visible => config.TabOrder.Where(n => !config.HiddenTabs.Contains(n)).Select(Enum.Parse<Tab>).Append(Tab.Tabs).ToList();
@@ -228,56 +225,56 @@ public partial class Panels
     Point dragAt;
     bool dragging;
 
-    public void Touch(Android.Views.MotionEventActions action, int x, int y)
+    public void Touch(TouchAction action, int x, int y)
     {
         switch (action)
         {
-            case Android.Views.MotionEventActions.Down when HeaderShown && y < TabH:
+            case TouchAction.Down when HeaderShown && y < TabH:
                 scrollStartX = scrubX = x; scrubY = y; scrollStartValue = tabScroll; headerDownTick = Game1.ticks;
                 headerTouch = true; scrollingTabs = scrubbing = false; dragFrom = -1; dragging = false;
                 break;
-            case Android.Views.MotionEventActions.Move when scrubbing:
+            case TouchAction.Move when scrubbing:
                 scrubY = y;
                 if (ScrubTab >= 0) tabScroll = L.Header.ScrollTo(ScrubTab, Visible.Count);
                 break;
-            case Android.Views.MotionEventActions.Up when scrubbing:
+            case TouchAction.Up when scrubbing:
                 if (ScrubTab >= 0 && MenuLayout == null) Open(Visible[ScrubTab]);
                 scrubbing = headerTouch = scrollingTabs = false;
                 break;
-            case Android.Views.MotionEventActions.Move when headerTouch:
+            case TouchAction.Move when headerTouch:
                 scrollingTabs |= Math.Abs(x - scrollStartX) > 12;
                 if (scrollingTabs) tabScroll = Math.Clamp(scrollStartValue - (x - scrollStartX), 0, MaxTabScroll);
                 break;
-            case Android.Views.MotionEventActions.Down when InfoOpen:
+            case TouchAction.Down when InfoOpen:
                 listStartY = y; listStartValue = gridScroll;
                 listTouch = true; scrollingList = headerTouch = scrollingTabs = pressDown = dragging = false;
                 dragFrom = -1;
                 break;
-            case Android.Views.MotionEventActions.Down when Showing is Tab.Craft or Tab.Shop or Tab.People or Tab.Here && ListView.Contains(x, y):
+            case TouchAction.Down when Showing is Tab.Craft or Tab.Shop or Tab.People or Tab.Here && ListView.Contains(x, y):
                 listStartY = y; listStartValue = gridScroll;
                 listTouch = true; scrollingList = headerTouch = scrollingTabs = false;
                 break;
-            case Android.Views.MotionEventActions.Move when listTouch:
+            case TouchAction.Move when listTouch:
                 scrollingList |= Math.Abs(y - listStartY) > 12;
                 if (scrollingList) gridScroll = Math.Clamp(listStartValue - (y - listStartY), 0, MaxGridScroll);
                 break;
             // Aim: the target follows your finger while it's down, and lifting it acts there: one touch.
-            case Android.Views.MotionEventActions.Down when Showing == Tab.Aim && HeaderShown && InAimMap(y)
+            case TouchAction.Down when Showing == Tab.Aim && HeaderShown && InAimMap(y)
                 && Game1.activeClickableMenu == null && !RotateHit(x, y):
                 headerTouch = scrollingTabs = listTouch = scrollingList = pressDown = false;
                 dragFrom = -1; dragging = false;
                 aimPressing = true;
                 aimTile = AimTileAt(x, y);
                 break;
-            case Android.Views.MotionEventActions.Move when aimPressing:
+            case TouchAction.Move when aimPressing:
                 if (InAimMap(y)) aimTile = AimTileAt(x, y);
                 break;
-            case Android.Views.MotionEventActions.Up when aimPressing:
+            case TouchAction.Up when aimPressing:
                 aimPressing = false;
                 // Lifted off the map (onto the tabs or the toolbar): cancel.
                 if (InAimMap(y)) TapAim(x, y);
                 break;
-            case Android.Views.MotionEventActions.Down:
+            case TouchAction.Down:
                 headerTouch = scrollingTabs = listTouch = scrollingList = aimPressing = false;
                 pressAt = new Point(x, y); pressTick = Game1.ticks; pressDown = true; longPressed = false;
                 // Drag from the bag: anywhere on the plain Bag tab, and to the trash in chest-style menus.
@@ -288,23 +285,23 @@ public partial class Panels
                 dragAt = new Point(x, y);
                 dragging = false;
                 break;
-            case Android.Views.MotionEventActions.Move when pressDown && dragFrom < 0:
+            case TouchAction.Move when pressDown && dragFrom < 0:
                 if (Math.Abs(x - pressAt.X) + Math.Abs(y - pressAt.Y) > 12) pressDown = false;
                 break;
-            case Android.Views.MotionEventActions.Move when dragFrom >= 0:
+            case TouchAction.Move when dragFrom >= 0:
                 // A few pixels of wobble still counts as a tap.
                 dragging |= Math.Abs(x - dragAt.X) + Math.Abs(y - dragAt.Y) > 12;
                 if (dragging) pressDown = false;
                 if (dragging) dragAt = new Point(x, y);
                 break;
-            case Android.Views.MotionEventActions.Up:
+            case TouchAction.Up:
                 if (dragging) DropItem(dragFrom, x, y);
                 else if (!scrollingTabs && !scrollingList && !longPressed) Tap(x, y);
                 pressDown = longPressed = false;
                 headerTouch = scrollingTabs = listTouch = scrollingList = false;
                 dragFrom = -1; dragging = false;
                 break;
-            case Android.Views.MotionEventActions.Cancel:
+            case TouchAction.Cancel:
                 dragFrom = -1; dragging = false;
                 break;
         }

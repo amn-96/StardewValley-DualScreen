@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>DualScreen</AssemblyName>
+    <Nullable>disable</Nullable>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <!-- Windows game and SMAPI assemblies. -->
+    <RefsDir Condition="'$(RefsDir)' == ''">../refs</RefsDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../mod/*.cs" Exclude="../../mod/ModEntry.Cinderbox.cs" />
+    <Reference Include="$(RefsDir)/*.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="StagePackage" AfterTargets="Build">
+    <Copy SourceFiles="$(TargetPath);../../mod/manifest.json" DestinationFolder="../package/game/Mods/SVDualScreen" />
+    <Copy SourceFiles="../../LICENSE" DestinationFolder="../package" />
+  </Target>
+</Project>

@@ -1,0 +1,39 @@
+# Droid Deck build (spike)
+
+The same panels as the Cinderbox build, drawn inside the Windows game and streamed to a web page on Droid Deck's
+bottom screen (Droid Deck 0.9.0 or later, Steam copy of the game).
+
+## Build
+
+`droiddeck/refs/` needs, from the Windows game with SMAPI installed: `Stardew Valley.dll`,
+`StardewValley.GameData.dll`, `xTile.dll`, `MonoGame.Framework.dll`, `StardewModdingAPI.dll`.
+
+    dotnet build droiddeck/mod -c Release
+    python3 <DroidDeck-Companion-Template>/tools/pack.py droiddeck/package --out droiddeck/dist
+
+## Install
+
+Copy the `.ddcompanion` to `Download/DroidDeck/Companions` on the device and import it from More > Companions.
+Turn it on for Stardew Valley, then restart the game. Turn off the `stardew-dual-screen` package first.
+
+## Testing on a single-screen device
+
+Droid Deck needs a second display, so fake one:
+
+1. `adb shell settings put global overlay_display_devices 1280x960/380` (roughly a Retroid Pocket Duo's bottom
+   screen), or pick a preset in Developer options > Simulate secondary displays.
+2. In Droid Deck, set Dual screen sessions to **On**.
+3. Start the game and choose **Companion** in the floating screen's panel picker.
+
+Fingers move the floating window instead of reaching it. To tap, find the display's id with
+`adb shell dumpsys display`, then `adb shell input -d <id> tap <x> <y>`.
+
+Undo with `adb shell settings delete global overlay_display_devices`.
+
+## What to measure
+
+`SMAPI-latest.txt` gets the panel size once and, every 10 s:
+
+    N frames: X KB avg, Y KB max, pack Z ms, page round trip A ms avg B ms max, C too big to send
+
+Compare a still tab with Aim while walking (the only 30 fps screen). Droid Deck drops lines over 1 MB.

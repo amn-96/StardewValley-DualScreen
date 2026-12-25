@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Include="../mod/Layout.cs" />
     <Compile Include="../mod/PanelLayouts.cs" />
+    <Compile Include="../droiddeck/mod/PageLink.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />

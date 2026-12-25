@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "svdualscreen",
+  "name": "SVDualScreen",
+  "version": "0.8.0-spike",
+  "author": "amn96",
+  "description": "Touch companion for Stardew Valley: items, location context, bag, crafting, aiming and shops on the bottom screen.",
+  "games": [
+    {
+      "steam": 413150
+    }
+  ],
+  "page": "page/index.html",
+  "link": {
+    "listen": "tcp://127.0.0.1:24150",
+    "framing": "lines",
+    "token": true
+  },
+  "install": {
+    "files": [
+      {
+        "from": "game/Mods/SVDualScreen",
+        "to": "Mods/SVDualScreen"
+      }
+    ],
+    "downloads": [
+      {
+        "url": "https://github.com/Pathoschild/SMAPI/releases/download/4.5.2/SMAPI-4.5.2-installer.zip",
+        "sha256": "dd01ddca7b566bfe0d3b3d2d03833496abc56c53da976241f2ab443f5484acc4",
+        "unzip": true,
+        "from": "SMAPI 4.5.2 installer/internal/windows/install.dat",
+        "ifMissing": "StardewModdingAPI.exe"
+      }
+    ],
+    "copies": [
+      {
+        "from": "Stardew Valley.deps.json",
+        "to": "StardewModdingAPI.deps.json",
+        "ifMissing": "StardewModdingAPI.deps.json"
+      }
+    ],
+    "exe": {
+      "replace": "Stardew Valley.exe",
+      "with": "StardewModdingAPI.exe"
+    }
+  },
+  "permissions": [
+    "commands"
+  ]
+}
