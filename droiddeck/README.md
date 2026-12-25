@@ -15,6 +15,7 @@ bottom screen (Droid Deck 0.9.0 or later, Steam copy of the game).
 
 Copy the `.ddcompanion` to `Download/DroidDeck/Companions` on the device and import it from More > Companions.
 Turn it on for Stardew Valley, then restart the game. Turn off the `stardew-dual-screen` package first.
+Stardew also needs a DroidDeck-Proton build and the **Performance + TSO** FEX preset (both below).
 
 ## Proton build
 
@@ -24,9 +25,11 @@ output to a log file, so there is no console, and SMAPI crashes setting its wind
 
 ## FEX preset
 
-Droid Deck's Extreme presets turn off FEX's self-modifying-code checks, and Stardew (.NET) then spins at launch
-before SMAPI writes a log. The package sets `FEX_SMCCHECKS=mtrack` to keep the checks on. A preset picked for
-Stardew itself still overrides the package.
+Set Stardew's FEX preset to **Performance + TSO** (Droid Deck's default). Under an Extreme preset the game hangs at
+launch before SMAPI writes a log: those presets turn off FEX's self-modifying-code checks, which .NET needs.
+
+The package also sets `FEX_SMCCHECKS=mtrack` to keep the checks on, but that has not been tested on a device under
+an Extreme preset, and a preset picked for Stardew itself overrides it.
 
 ## Testing on a single-screen device
 
