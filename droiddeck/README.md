@@ -17,6 +17,10 @@ Copy the `.ddcompanion` to `Download/DroidDeck/Companions` on the device and imp
 Turn it on for Stardew Valley, then restart the game. Turn off the `stardew-dual-screen` package first.
 Stardew also needs a DroidDeck-Proton build and the **Performance + TSO** FEX preset (both below).
 
+On a 4:3 bottom screen such as the Retroid Pocket Duo's, Droid Deck's top bar leaves black bars beside the panels.
+Tap the bar's up arrow (**Hide bar**) to fill the screen. The bar returns when you switch panels, and the small tab
+that brings it back covers part of the panel's tab strip.
+
 ## Proton build
 
 Set Stardew's compatibility tool to a **DroidDeck-Proton** build, not DroidDeck-Bionic. Bionic sends a game's
