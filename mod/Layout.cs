@@ -11,8 +11,6 @@ public static class Layout
     public const int TextInset = 16, TextTop = 14;
     // Craft and Shop scroll a 10-wide grid of 56 px slots on a 58 px step.
     public const int RecipeCols = 10, RecipeStep = 58, RecipeSize = 56;
-    // Page height of the Thor's 540 px canvas; shorter pages (the Duo's 480) get the compact variants.
-    public const int RoomyPageH = 470;
 
     /// <summary>Below the tab strip, down to the bottom edge.</summary>
     public static Rectangle Page(int w, int h) => new(Pad, TabH + 6, w - 2 * Pad, h - TabH - 6);

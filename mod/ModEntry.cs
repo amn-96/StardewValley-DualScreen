@@ -47,6 +47,11 @@ public partial class ModEntry : Mod
         W = w;
         H = h;
         bytes = new[] { new byte[w * h * 4], new byte[w * h * 4] };
+        for (int i = 0; i < targets.Length; i++)
+        {
+            targets[i]?.Dispose();
+            targets[i] = null;
+        }
         panels.Resize(w, h);
     }
 

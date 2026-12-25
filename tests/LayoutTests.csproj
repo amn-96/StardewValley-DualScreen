@@ -5,6 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../mod/BottomScreenLayout.cs" />
     <Compile Include="../mod/Layout.cs" />
     <Compile Include="../mod/PanelLayouts.cs" />
     <Compile Include="../droiddeck/mod/PageLink.cs" />

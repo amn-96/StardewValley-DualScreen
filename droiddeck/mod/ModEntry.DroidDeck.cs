@@ -10,8 +10,7 @@ namespace DualScreen;
 /// <summary>Droid Deck's screen: a web page on the bottom panel, fed frames over a loopback socket.</summary>
 public partial class ModEntry
 {
-    // The Retroid Pocket Duo layout; the page scales it to whatever panel Droid Deck gives it.
-    const int CanvasW = 640, CanvasH = 480, StatsTicks = 60 * 10;
+    const int StatsTicks = 60 * 10;
 
     // Each Aim frame is compressed and sent on the CPU, so 20/s while moving instead of 30.
     public const int AimBusyInterval = 3;
@@ -27,7 +26,8 @@ public partial class ModEntry
     {
         var port = Environment.GetEnvironmentVariable("DROIDDECK_COMPANION_PORT");
         if (port == null) { Monitor.Log("Not started by Droid Deck; bottom screen disabled.", LogLevel.Warn); return; }
-        SetCanvas(CanvasW, CanvasH);
+        // Until the page says what shape it is.
+        SetCanvas(BottomScreenLayout.Duo.Width, BottomScreenLayout.Duo.Height);
         UseDirectReadback();
         link = new PageLink(int.Parse(port), Environment.GetEnvironmentVariable("DROIDDECK_COMPANION_TOKEN"));
         Helper.Events.GameLoop.UpdateTicked += ReadPage;
@@ -70,9 +70,11 @@ public partial class ModEntry
                 case "t":
                     touches.Enqueue(((TouchAction)int.Parse(part[1]), int.Parse(part[2]), int.Parse(part[3])));
                     break;
-                // "hello width height density dark"
+                // "hello width height density dark", sent again whenever the page changes size.
                 case "hello":
-                    Monitor.Log($"Page open: {part[1]}x{part[2]} CSS px at {part[3]}x density.", LogLevel.Info);
+                    var screen = BottomScreenLayout.ForShape(int.Parse(part[1]), int.Parse(part[2]));
+                    if (screen.Width != W || screen.Height != H) SetCanvas(screen.Width, screen.Height);
+                    Monitor.Log($"Page open: {part[1]}x{part[2]} CSS px at {part[3]}x density, drawing {W}x{H}.", LogLevel.Info);
                     SystemNightMode = part[4] == "1";
                     pageOpen = true;
                     pendingRedraws = 2;

@@ -31,8 +31,16 @@ public partial class Panels
 
     Layouts L;
 
-    /// <summary>Lays every panel out for the canvas size; call once, before the first draw or touch.</summary>
-    public void Resize(int w, int h) => L = new Layouts(w, h, Movable.Length, LoadGameMenu.itemsPerPage);
+    /// <summary>Lays every panel out for the canvas size; call before the first draw or touch, and when it changes.</summary>
+    public void Resize(int w, int h)
+    {
+        L = new Layouts(w, h, Movable.Length, LoadGameMenu.itemsPerPage);
+        gridScroll = 0;
+        infoTarget?.Dispose();
+        infoTarget = null;
+        infoPixels = null;
+        infoDirty = true;
+    }
 
     // Cursors.png sprites.
     static readonly Rectangle BoxSrc = new(384, 373, 18, 18), Dice = new(381, 361, 10, 10), Coin = new(193, 373, 9, 10),
@@ -783,7 +791,7 @@ public partial class Panels
                 HeadsRow(b, "Loves it", HeartFull, lovedBy, lovesAt);
                 HeadsRow(b, "Likes it", HeartEmpty, likedBy, likesAt);
             }
-            if (bundles.Count > 0)
+            if (bundles.Count > 0 && top + Line < left.Bottom)
             {
                 // Whatever room the rows above left, so it never runs past the card.
                 int lines = Math.Max(1, (int)(left.Bottom - Layout.TextInset - top) / 26);
@@ -1263,7 +1271,7 @@ public partial class Panels
             if (!locked && i < items.Count && items[i] is Item item)
             {
                 bool usable = note.inventory.highlightMethod?.Invoke(item) ?? true;
-                Item(b, item, r.X + 1, r.Y + 2, 48, usable ? 1f : 0.35f);
+                Item(b, item, r.X + 1, r.Y + (r.Height - 48) / 2, 48, usable ? 1f : 0.35f);
                 Count(b, item.Stack, r.Right, r.Bottom);
             }
         }
@@ -1285,9 +1293,10 @@ public partial class Panels
         Text(b, item.DisplayName, new Vector2(x, y));
         y += 30;
         var sources = ItemSources.For(item);
-        Wrapped(b, item.getDescription(), x, ref y, width, Pal.Faint, sources.Count > 0 ? 2 : 5);
+        int LinesLeft() => (int)((card.Bottom - 8 - y) / Line);
+        Wrapped(b, item.getDescription(), x, ref y, width, Pal.Faint, sources.Count > 0 ? 2 : Math.Min(5, LinesLeft()));
         y += 6;
-        foreach (var line in sources) Wrapped(b, line, x, ref y, width, Pal.Good, 2);
+        foreach (var line in sources) Wrapped(b, line, x, ref y, width, Pal.Good, Math.Min(2, LinesLeft()));
         RightText(b, "Tap to close", card.Right - Layout.TextInset, card.Bottom - 38, Pal.Faint);
     }
 
@@ -1407,11 +1416,11 @@ public partial class Panels
         int w = ModEntry.W;
         b.Draw(Game1.staminaRect, L.Canvas, Color.Black * 0.55f);
         // The top screen's "Level Up" banner and the skill icon, big.
-        b.Draw(Game1.mouseCursors, new Vector2(w / 2 - 174, 30), new Rectangle(363, 87, 58, 22), Color.White, 0, Vector2.Zero, 6f, SpriteEffects.None, 0);
+        b.Draw(Game1.mouseCursors, new Vector2(w / 2 - 174, L.Finale.BannerY), new Rectangle(363, 87, 58, 22), Color.White, 0, Vector2.Zero, 6f, SpriteEffects.None, 0);
         var skillIcon = helper.Reflection.GetField<Rectangle>(menu, "sourceRectForLevelIcon").GetValue();
         string title = helper.Reflection.GetField<string>(menu, "title").GetValue() ?? "";
-        b.Draw(Game1.buffsIcons, new Vector2(w / 2 - 32, 180), skillIcon, Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
-        StardewValley.BellsAndWhistles.SpriteText.drawStringHorizontallyCenteredAt(b, title, w / 2, 260,
+        b.Draw(Game1.buffsIcons, new Vector2(w / 2 - 32, L.Finale.SkillIconY), skillIcon, Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
+        StardewValley.BellsAndWhistles.SpriteText.drawStringHorizontallyCenteredAt(b, title, w / 2, L.Finale.TitleY,
             999999, -1, 999999, 1f, 0.88f, false, StardewValley.BellsAndWhistles.SpriteText.color_White);
 
         if (!menu.isProfessionChooser) { DrawBigButton(b, L.Finale.Continue, "Continue", menu.informationUp); return; }
@@ -1505,7 +1514,7 @@ public partial class Panels
             b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), exists ? Pal.Frame : Pal.Frame * 0.35f);
             if (exists && i < chestItems.Count && chestItems[i] is Item item)
             {
-                Item(b, item, r.X + 1, r.Y + 2, 48);
+                Item(b, item, r.X + 1, r.Y + (r.Height - 48) / 2, 48);
                 Count(b, item.Stack, r.Right, r.Bottom);
             }
         }
@@ -1521,7 +1530,7 @@ public partial class Panels
             b.Draw(Game1.menuTexture, r, new Rectangle(128, 128, 64, 64), locked ? Pal.Frame * 0.35f : Pal.Frame);
             if (!locked && i < items.Count && items[i] is Item item)
             {
-                Item(b, item, r.X + 1, r.Y + 2, 48);
+                Item(b, item, r.X + 1, r.Y + (r.Height - 48) / 2, 48);
                 Count(b, item.Stack, r.Right, r.Bottom);
             }
         }
@@ -1687,7 +1696,7 @@ public partial class Panels
             Icon(b, Game1.mouseCursors, Coin, held.X + 90, held.Y + 48, 2);
             Text(b, o.sellToStorePrice().ToString(), new Vector2(held.X + 112, held.Y + 44));
         }
-        float y = held.Y + 86;
+        float y = held.Y + Math.Min(86, held.Height - 36);
         Wrapped(b, cur.getDescription().Replace('\n', ' '), held.X + 14, ref y, held.Width - 28, Pal.Faint, bag.DescLines);
     }
 
@@ -1788,8 +1797,9 @@ public partial class Panels
         Box(b, BoxSrc, r.X, r.Y, r.Width, r.Height, over ? Pal.Hot : Pal.Card, 3f);
         int lvl = Game1.player.trashCanLevel * 18;
         // Can body and lid at 4x, as in the game's inventory page.
-        b.Draw(Game1.mouseCursors, new Vector2(r.Center.X - 36, r.Y + 46), new Rectangle(564 + lvl, 102, 18, 26), Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
-        b.Draw(Game1.mouseCursors, new Vector2(r.Center.X + 28, r.Y + 86), new Rectangle(564 + lvl, 129, 18, 10), Color.White,
+        int canY = r.Y + (r.Height - 104) / 2 + 8;
+        b.Draw(Game1.mouseCursors, new Vector2(r.Center.X - 36, canY), new Rectangle(564 + lvl, 102, 18, 26), Color.White, 0, Vector2.Zero, 4f, SpriteEffects.None, 0);
+        b.Draw(Game1.mouseCursors, new Vector2(r.Center.X + 28, canY + 40), new Rectangle(564 + lvl, 129, 18, 10), Color.White,
             over ? -0.8f : 0f, new Vector2(16, 10), 4f, SpriteEffects.None, 0);
         var label = over ? "Let go to trash" : "Trash";
         Text(b, label, new Vector2(r.Center.X - Game1.smallFont.MeasureString(label).X / 2, r.Bottom + 8), Color.White);
@@ -1974,7 +1984,7 @@ public partial class Panels
     /// <summary>Scrolling 10-wide grid of slots clipped to the grid window, with fade-and-arrow cues.</summary>
     void DrawGrid(SpriteBatch b, int count, Action<int, Rectangle> cell)
     {
-        int rows = Math.Max(3, (count + RecipeCols - 1) / RecipeCols);
+        int rows = Math.Max(GridView.Height / RecipeStep, (count + RecipeCols - 1) / RecipeCols);
         DrawScrolled(b, GridView, () =>
         {
             for (int n = 0; n < rows * RecipeCols; n++)
@@ -2380,10 +2390,11 @@ public partial class Panels
         }
         if (shown != null)
         {
-            Text(b, shownLabel, new Vector2(top.X + 14, top.Y + 120), Pal.Faint);
-            SlotFrame(b, top.X + 14, top.Y + 144, 48);
-            Item(b, shown, top.X + 14, top.Y + 144, 48);
-            Text(b, shown.DisplayName, new Vector2(top.X + 74, top.Y + 156));
+            int shownY = top.Y + Math.Min(120, top.Height - 80);
+            Text(b, shownLabel, new Vector2(top.X + 14, shownY), Pal.Faint);
+            SlotFrame(b, top.X + 14, shownY + 24, 48);
+            Item(b, shown, top.X + 14, shownY + 24, 48);
+            Text(b, shown.DisplayName, new Vector2(top.X + 74, shownY + 36));
         }
 
         var bagCard = L.Storage.Bag;
@@ -2399,7 +2410,7 @@ public partial class Panels
             if (!locked && i < items.Count && items[i] is Item item)
             {
                 bool usable = menu.inventory.highlightMethod?.Invoke(item) ?? true;
-                Item(b, item, r.X + 1, r.Y + 2, 48, usable ? 1f : 0.35f);
+                Item(b, item, r.X + 1, r.Y + (r.Height - 48) / 2, 48, usable ? 1f : 0.35f);
                 Count(b, item.Stack, r.Right, r.Bottom);
             }
             if (i == sellPick && menu is ItemGrabMenu) b.Draw(Game1.mouseCursors, r, new Rectangle(194, 388, 16, 16), Color.White);

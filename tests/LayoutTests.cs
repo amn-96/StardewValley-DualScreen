@@ -149,9 +149,22 @@ public class LayoutTests
         Range(cols, i => HereLayout.Col(row, cols, i)).Append(new Rectangle(row.X, row.Y, HereLayout.IconW, row.Height))
             .Append(new Rectangle(row.X + HereLayout.IconW, row.Y, HereLayout.NameW(row, cols), row.Height)).ToArray();
 
+    // Pages as measured on Droid Deck: each bottom screen with its top bar hidden and shown.
+    [Theory]
+    [InlineData(620, 540, 620, 540)] // Thor
+    [InlineData(538, 405, 640, 480)] // Thor under the bar
+    [InlineData(640, 480, 640, 480)] // Duo
+    [InlineData(640, 417, 640, 417)] // Duo under the bar
+    public void A_page_gets_the_screen_closest_to_its_shape(int pageW, int pageH, int w, int h)
+    {
+        var screen = BottomScreenLayout.ForShape(pageW, pageH);
+        Assert.Equal((w, h), (screen.Width, screen.Height));
+    }
+
     [Theory]
     [InlineData(620, 540)]
     [InlineData(640, 480)]
+    [InlineData(640, 417)]
     public void Here_rows_leave_room_for_a_full_length_name(int w, int h)
     {
         var here = new Layouts(w, h, TabCount, 4).Here;
@@ -169,7 +182,7 @@ public class LayoutTests
     static Rectangle[] PickerTargets(PickerLayout picker) => new[] { picker.Minus, picker.Amount, picker.Plus, picker.Max, picker.Button };
 
     public static IEnumerable<object[]> Cases() =>
-        from size in new[] { (620, 540), (640, 480) }
+        from size in new[] { (620, 540), (640, 480), (640, 417) }
         let screens = Screens(new Layouts(size.Item1, size.Item2, TabCount, 4))
         from screen in screens
         select new object[] { size.Item1, size.Item2, screen.Name };
@@ -186,6 +199,7 @@ public class LayoutTests
     [Theory]
     [InlineData(620, 540)]
     [InlineData(640, 480)]
+    [InlineData(640, 417)]
     public void Tapping_a_tab_scrolls_it_fully_into_view(int w, int h)
     {
         var header = new Layouts(w, h, 8, 4).Header;
@@ -235,7 +249,7 @@ public class LayoutTests
         foreach (var rect in screen.Blocks) Assert.True(rect.Y >= Layout.TabH, $"{name} at {w}x{h}: {rect} overlaps the tab strip");
     }
 
-    [Theory, InlineData(620, 540), InlineData(640, 480)]
+    [Theory, InlineData(620, 540), InlineData(640, 480), InlineData(640, 417)]
     public void Skills_segments_stay_inside_their_row(int w, int h)
     {
         var skills = new Layouts(w, h, TabCount, 4).Skills;

@@ -4,8 +4,7 @@ using static DualScreen.Layout;
 
 namespace DualScreen;
 
-// Every rect is in screen coordinates of the (w, h) canvas. The 620x540 values are the Thor baseline;
-// "compact" variants kick in when the page is shorter than that (the Duo's 640x480).
+// Every rect is in screen coordinates of the (w, h) canvas.
 
 /// <summary>All panel layouts for one canvas size, built once.</summary>
 public sealed class Layouts
@@ -32,23 +31,24 @@ public sealed class Layouts
 
     public Layouts(int w, int h, int tabSettingRows, int saveSlots)
     {
+        var screen = BottomScreenLayout.ForCanvas(w, h);
         Canvas = new(0, 0, w, h);
         Page = Layout.Page(w, h);
         Takeover = Layout.Takeover(w, h);
         Header = new(w);
-        Today = new(w, h);
-        Skills = new(w, h);
-        Gifts = new(w, h);
+        Today = new(screen);
+        Skills = new(screen);
+        Gifts = new(screen);
         Here = new(w, h);
         People = new(w, h);
-        Craft = new(w, h);
+        Craft = new(screen);
         TabSettings = new(w, h, tabSettingRows);
-        Bag = new(w, h);
-        Storage = new(w, h);
-        Shop = new(w, h);
-        Bundle = new(w, h);
-        Numpad = new(w);
-        Finale = new(w);
+        Bag = new(screen);
+        Storage = new(screen);
+        Shop = new(screen);
+        Bundle = new(screen);
+        Numpad = new(screen);
+        Finale = new(w, h);
         Title = new(w, h, saveSlots);
         Logo = new(w);
         Choice = new(w, h);
@@ -117,19 +117,18 @@ public sealed class TodayLayout
     readonly Point statOrigin, birthdayOrigin;
     readonly int statW, statH, birthdayW;
 
-    public TodayLayout(int w, int h)
+    public TodayLayout(BottomScreenLayout screen)
     {
-        var area = Page(w, h);
-        bool roomy = area.Height >= RoomyPageH;
+        var area = Page(screen.Width, screen.Height);
         area.Height -= Pad;
         statW = (area.Width - 2 * Pad) / 3;
-        statH = roomy ? 84 : 80;
+        statH = screen.StatH;
         statOrigin = TakeTop(ref area, statH, Pad).Location;
         // Birthdays: a label and two rows of two; Coming up gets everything else.
         Birthdays = TakeBottom(ref area, BirthdayTop + 2 * BirthdayRowH + 14, Pad);
         Coming = area;
-        EventTop = roomy ? 48 : 44;
-        EventStep = roomy ? 32 : 30;
+        EventTop = screen.EventTop;
+        EventStep = screen.EventStep;
         EventCount = (Coming.Height - EventTop - 10) / EventStep;
         birthdayOrigin = new(Birthdays.X + TextInset, Birthdays.Y + BirthdayTop);
         birthdayW = (Birthdays.Width - 2 * TextInset - Pad) / 2;
@@ -157,10 +156,10 @@ public sealed class SkillsLayout
     readonly Point rowOrigin, counterOrigin, houseOrigin;
     readonly int rowH, houseW;
 
-    public SkillsLayout(int w, int h)
+    public SkillsLayout(BottomScreenLayout screen)
     {
-        Card = Page(w, h);
-        rowH = Card.Height >= RoomyPageH ? 44 : 40;
+        Card = Page(screen.Width, screen.Height);
+        rowH = screen.SkillRowH;
         Card.Height -= Pad;
         Close = new(Card.Right - 48, Card.Y + 4, 44, 44);
         var inner = Card;
@@ -214,14 +213,14 @@ public sealed class GiftsLayout
     public readonly Rectangle Held, Nearest;
     public readonly Point VillagerAt, Content;
 
-    public GiftsLayout(int w, int h)
+    public GiftsLayout(BottomScreenLayout screen)
     {
-        var area = Page(w, h);
+        var area = Page(screen.Width, screen.Height);
         area.Height -= Pad;
         Held = TakeLeft(ref area, 296, 12);
         Nearest = area;
         VillagerAt = new(Nearest.X + TextInset, Nearest.Y + TextTop);
-        Content = new(Held.X + TextInset, Held.Y + 86);
+        Content = new(Held.X + TextInset, Held.Y + screen.GiftsContentTop);
     }
 
     /// <summary>Height of a loves/likes block: label, then the heads' rows (or one "Nobody" line).</summary>
@@ -289,11 +288,11 @@ public sealed class CraftLayout
     public readonly Rectangle GridCard, Grid, Detail, CraftButton;
     readonly Point ingredients;
 
-    public CraftLayout(int w, int h)
+    public CraftLayout(BottomScreenLayout screen)
     {
-        var area = Page(w, h);
-        GridCard = TakeTop(ref area, 3 * RecipeStep + 22, Pad);
-        Grid = Grids.RecipeView(GridCard, 3);
+        var area = Page(screen.Width, screen.Height);
+        GridCard = TakeTop(ref area, screen.GridRows * RecipeStep + 22, Pad);
+        Grid = Grids.RecipeView(GridCard, screen.GridRows);
         Detail = area;
         CraftButton = new(Detail.Right - 16 - 152, Detail.Bottom - 72, 152, 60);
         ingredients = new(Detail.X + 16, Detail.Y + 94);
@@ -306,17 +305,19 @@ public sealed class CraftLayout
 public sealed class TabSettingsLayout
 {
     readonly Rectangle page;
-    readonly int step;
+    readonly int step, rowH;
 
     public TabSettingsLayout(int w, int h, int rows)
     {
         page = Page(w, h);
         step = Math.Min(76, page.Height / (rows + 1));
+        // The gap between rows gives way before a row drops under a 40 px touch target.
+        rowH = step - Math.Min(6, step - 40);
     }
 
-    public Rectangle Theme => new(page.X, page.Y, page.Width, step - 6);
+    public Rectangle Theme => new(page.X, page.Y, page.Width, rowH);
 
-    public Rectangle Row(int i) => new(page.X, page.Y + (i + 1) * step, page.Width, step - 6);
+    public Rectangle Row(int i) => new(page.X, page.Y + (i + 1) * step, page.Width, rowH);
 
     public Rectangle Down(int i)
     {
@@ -344,20 +345,19 @@ public sealed class BagLayout
     readonly Point hotbar, backpack;
     readonly int slotH;
 
-    public BagLayout(int w, int h)
+    public BagLayout(BottomScreenLayout screen)
     {
-        var area = Page(w, h);
-        bool roomy = area.Height >= RoomyPageH;
-        slotH = roomy ? 60 : 52;
+        var area = Page(screen.Width, screen.Height);
+        slotH = screen.BagSlotH;
         Slots = TakeTop(ref area, 24 + 3 * slotH, Pad);
-        Stack = TakeTop(ref area, roomy ? 76 : 72, Pad);
+        Stack = TakeTop(ref area, screen.StackH, Pad);
         Held = area;
-        DescLines = roomy ? 3 : 2;
+        DescLines = screen.DescLines;
         int x = Grids.Origin(Slots, 8).X;
         hotbar = new(x, Slots.Y + 8);
         backpack = new(x, hotbar.Y + slotH + 8);
-        int trash = roomy ? 180 : 150;
-        Trash = CenterIn(new Rectangle(0, Slots.Bottom + 18, w, trash), trash, trash);
+        int trash = screen.TrashSize;
+        Trash = CenterIn(new Rectangle(0, Slots.Bottom + 18, screen.Width, trash), trash, trash);
     }
 
     public Rectangle Slot(int i) => i < Cols
@@ -387,15 +387,18 @@ public sealed class PickerLayout
 /// <summary>Chest, shipping bin, geodes and other menus with your bag: two cards and a button row.</summary>
 public sealed class StorageLayout
 {
-    public const int SlotH = 52, PageSize = 36;
+    public const int PageSize = 36;
     public readonly Rectangle Chest, Bag, Actions, Fill, Organize, Prev, Next, Minus, Amount, Plus, Max, Trash;
     public readonly PickerLayout BinPicker;
+    readonly int slotH;
 
-    public StorageLayout(int w, int h)
+    public StorageLayout(BottomScreenLayout screen)
     {
-        var area = Takeover(w, h);
-        Chest = TakeTop(ref area, 202, 4);
-        Bag = TakeTop(ref area, 204, 4);
+        var area = Takeover(screen.Width, screen.Height);
+        slotH = screen.SlotH;
+        // A 36 px title row above three slot rows.
+        Chest = TakeTop(ref area, 36 + 3 * slotH + 10, 4);
+        Bag = TakeTop(ref area, 36 + 3 * slotH + 12, 4);
         Actions = TakeTop(ref area, 56);
         var buttons = Actions;
         Fill = TakeLeft(ref buttons, (Actions.Width - Pad) / 2, Pad);
@@ -408,29 +411,28 @@ public sealed class StorageLayout
         Amount = new(Fill.X + 110, Fill.Y + 2, 52, 52);
         Plus = new(Fill.X + 164, Fill.Y + 2, 48, 52);
         Max = new(Fill.Right - 80, Fill.Y + 2, 80, 52);
-        Trash = CenterIn(new Rectangle(0, Chest.Bottom + 20, w, 180), 180, 180);
+        Trash = CenterIn(new Rectangle(0, Chest.Bottom + 20, screen.Width, 180), 180, 180);
         BinPicker = new(Chest, Chest.Y + 34);
     }
 
-    public Rectangle ChestSlot(int i) => Cell(Grids.Origin(Chest, 36), Cols, i, SlotW, SlotH);
+    public Rectangle ChestSlot(int i) => Cell(Grids.Origin(Chest, 36), Cols, i, SlotW, slotH);
 
-    public Rectangle BagSlot(int i) => Cell(Grids.Origin(Bag, 36), Cols, i, SlotW, SlotH);
+    public Rectangle BagSlot(int i) => Cell(Grids.Origin(Bag, 36), Cols, i, SlotW, slotH);
 }
 
 public sealed class ShopLayout
 {
-    public const int Rows = 3;
     public readonly Rectangle GridCard, Grid, Info, InfoTap, Bag, RowPrev, RowNext;
     public readonly PickerLayout Picker;
     readonly Point buyOrigin;
 
-    public ShopLayout(int w, int h)
+    public ShopLayout(BottomScreenLayout screen)
     {
-        var area = Takeover(w, h);
-        GridCard = TakeTop(ref area, 196, Pad);
+        var area = Takeover(screen.Width, screen.Height);
+        GridCard = TakeTop(ref area, screen.GridRows * RecipeStep + 22, Pad);
         Info = TakeTop(ref area, 132, Pad);
-        Bag = TakeTop(ref area, 126);
-        Grid = Grids.RecipeView(GridCard, Rows);
+        Bag = TakeTop(ref area, screen.ShopBagH);
+        Grid = Grids.RecipeView(GridCard, screen.GridRows);
         InfoTap = new(Info.X, Info.Y, 260, Info.Height);
         Picker = new(Info, Info.Y);
         buyOrigin = new(Info.Right - 10 - 330, Info.Y + 68);
@@ -450,16 +452,18 @@ public sealed class BundleLayout
     public readonly Rectangle Top, Bag, Back, Reward;
     public readonly Point PickTitle;
     readonly Point roomOrigin, ingredientOrigin;
-    readonly int roomCardW;
+    readonly int roomCardW, slotH;
 
-    public BundleLayout(int w, int h)
+    public BundleLayout(BottomScreenLayout screen)
     {
-        var area = Takeover(w, h);
+        var area = Takeover(screen.Width, screen.Height);
+        slotH = screen.SlotH;
         PickTitle = new(area.X + 14, area.Y + 6);
         roomOrigin = new(area.X, area.Y + 40);
         roomCardW = (area.Width - Pad) / 2;
-        Top = TakeTop(ref area, 202, 4);
-        Bag = TakeTop(ref area, 202);
+        // Both cards fit a title row and three slot rows; the ingredient grid above needs no more.
+        Top = TakeTop(ref area, 46 + 3 * slotH, 4);
+        Bag = TakeTop(ref area, 46 + 3 * slotH);
         var backRow = TakeTop(ref area, 62);
         Back = TakeLeft(ref backRow, 200, Pad);
         Reward = backRow;
@@ -471,35 +475,42 @@ public sealed class BundleLayout
 
     public Rectangle Ingredient(int i) => Cell(ingredientOrigin, 10, i, 54, 54, 4, 18);
 
-    public Rectangle BagSlot(int i) => Cell(Grids.Origin(Bag, 36), Cols, i, SlotW, StorageLayout.SlotH);
+    public Rectangle BagSlot(int i) => Cell(Grids.Origin(Bag, 36), Cols, i, SlotW, slotH);
 }
 
 public sealed class NumpadLayout
 {
     public readonly Rectangle Card, Field;
     readonly Point keys;
+    readonly int keyH;
 
-    public NumpadLayout(int w)
+    public NumpadLayout(BottomScreenLayout screen)
     {
-        Card = new((w - 308) / 2, 24, 308, 444);
+        keyH = screen.NumpadKeyH;
+        Card = new((screen.Width - 308) / 2, 24, 308, 96 + 4 * keyH + 3 * 8 + 20);
         Field = new(Card.X + 16, Card.Y + 16, 280, 64);
         keys = new(Card.X + 16, Card.Y + 96);
     }
 
-    public Rectangle Key(int i) => Cell(keys, 3, i, 88, 76, 8, 8);
+    public Rectangle Key(int i) => Cell(keys, 3, i, 88, keyH, 8, 8);
 }
 
 /// <summary>End of day and level up: one big button, and the level-up profession choices.</summary>
 public sealed class FinaleLayout
 {
     public readonly Rectangle Continue, Total;
+    /// <summary>Level up, from the top: banner, skill icon and title, all riding above the professions.</summary>
+    public readonly int BannerY, SkillIconY, TitleY;
     readonly Point professions;
 
-    public FinaleLayout(int w)
+    public FinaleLayout(int w, int h)
     {
-        Continue = CenterIn(new Rectangle(0, 328, w, 110), 400, 110);
+        Continue = CenterIn(new Rectangle(0, Math.Min(328, h - 126), w, 110), 400, 110);
         Total = CenterIn(new Rectangle(0, 150, w, 104), 512, 104);
-        professions = new((w - 580) / 2, 278);
+        professions = new((w - 580) / 2, Math.Min(278, h - 182));
+        TitleY = professions.Y - 18;
+        SkillIconY = TitleY - 80;
+        BannerY = Math.Min(30, SkillIconY - 136);
     }
 
     public Rectangle Profession(int k) => Cell(professions, 2, k, 280, 180, 20);

@@ -54,11 +54,16 @@
       }
     });
 
-    droiddeck.onStatus((status) => {
-      document.getElementById("waiting").hidden = status === "connected";
-      if (status !== "connected") return;
+    // The mod draws for the page's shape, which changes when Droid Deck's top bar is hidden or shown.
+    function hello() {
       const dark = matchMedia("(prefers-color-scheme: dark)").matches ? 1 : 0;
       droiddeck.send(`hello ${innerWidth} ${innerHeight} ${devicePixelRatio} ${dark}`);
+    }
+    addEventListener("resize", hello);
+
+    droiddeck.onStatus((status) => {
+      document.getElementById("waiting").hidden = status === "connected";
+      if (status === "connected") hello();
     });
 
     for (const [type, action] of Object.entries(actions)) {

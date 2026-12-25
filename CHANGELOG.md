@@ -3,6 +3,12 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.8.0-beta2] - 2026-12-24
+Pre-release: the Droid Deck panels fit the bottom screen with its top bar shown.
+
+### Changed
+- On Droid Deck the panels follow the shape of the page: the Thor layout, the Retroid Pocket Duo layout, or a new shorter one for the Duo under the top bar. Hiding or showing the bar switches between them.
+
 ## [0.8.0-beta1] - 2026-12-24
 Pre-release: the panels now also run on Droid Deck.
 
