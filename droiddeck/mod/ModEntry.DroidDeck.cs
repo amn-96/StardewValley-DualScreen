@@ -1,4 +1,6 @@
 using System;
+using System.Runtime.InteropServices;
+using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
@@ -23,8 +25,35 @@ public partial class ModEntry
         var port = Environment.GetEnvironmentVariable("DROIDDECK_COMPANION_PORT");
         if (port == null) { Monitor.Log("Not started by Droid Deck; bottom screen disabled.", LogLevel.Warn); return; }
         SetCanvas(CanvasW, CanvasH);
+        UseDirectReadback();
         link = new PageLink(int.Parse(port), Environment.GetEnvironmentVariable("DROIDDECK_COMPANION_TOKEN"));
         Helper.Events.GameLoop.UpdateTicked += ReadPage;
+    }
+
+    delegate void GetIntegerv(uint name, out int value);
+    delegate void BindTexture(uint target, int texture);
+    delegate void GetTexImage(uint target, int level, uint format, uint type, byte[] pixels);
+
+    [DllImport("SDL2")]
+    static extern IntPtr SDL_GL_GetProcAddress(string name);
+
+    static T Gl<T>(string name) => Marshal.GetDelegateForFunctionPointer<T>(SDL_GL_GetProcAddress(name));
+
+    // MonoGame's GetData allocates a full-frame copy on every call, and the resulting GCs stall the game.
+    void UseDirectReadback()
+    {
+        const uint Texture2D = 0x0DE1, TextureBinding2D = 0x8069, Rgba = 0x1908, UnsignedByte = 0x1401;
+        var getInteger = Gl<GetIntegerv>("glGetIntegerv");
+        var bindTexture = Gl<BindTexture>("glBindTexture");
+        var getTexImage = Gl<GetTexImage>("glGetTexImage");
+        readPixels = (target, pixels) =>
+        {
+            // MonoGame caches what is bound, so put it back.
+            getInteger(TextureBinding2D, out int bound);
+            bindTexture(Texture2D, Helper.Reflection.GetField<int>(target, "glTexture").GetValue());
+            getTexImage(Texture2D, 0, Rgba, UnsignedByte, pixels);
+            bindTexture(Texture2D, bound);
+        };
     }
 
     void ReadPage(object sender, UpdateTickedEventArgs e)

@@ -42,10 +42,13 @@ Fingers move the floating window instead of reaching it. To tap, find the displa
 
 Undo with `adb shell settings delete global overlay_display_devices`.
 
+To start a save without touching the second screen, set `KeepStartupButtons` to `true` in the mod's
+`config.json`: New, Load, Co-op and Exit stay on the game's title screen too.
+
 ## What to measure
 
 `SMAPI-latest.txt` gets the panel size once and, every 10 s:
 
     N frames: X KB avg, Y KB max, pack Z ms, page round trip A ms avg B ms max, C too big to send
 
-Compare a still tab with Aim while walking (the only 30 fps screen). Droid Deck drops lines over 1 MB.
+`"Diagnostics": true` in `config.json` also logs slow frames and allocations. Compare a still tab with Aim while walking (the only 30 fps screen). Droid Deck drops lines over 1 MB.

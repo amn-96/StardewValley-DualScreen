@@ -2567,7 +2567,8 @@ public partial class Panels
         }
         if (!Context.IsWorldReady && Game1.activeClickableMenu is TitleMenu tm)
         {
-            foreach (var button in tm.buttons.Take(4)) button.visible = false;
+            if (!config.KeepStartupButtons)
+                foreach (var button in tm.buttons.Take(4)) button.visible = false;
             TickTitleButtons(tm);
         }
         // The geode menu only holds the find while the crack animates; keep it for the panel.
@@ -2683,11 +2684,11 @@ public partial class Panels
                 for (int i = 0; i < Math.Min(Math.Min(tm.buttons.Count, 4), titleShown); i++)
                     if (L.Title.Button(i).Contains(x, y))
                     {
-                        // The top-screen copy is hidden, and hidden buttons ignore clicks; show it just for this one.
+                        // Hidden buttons ignore clicks; show the top-screen copy just for this one.
                         var button = tm.buttons[i];
                         button.visible = true;
                         tm.receiveLeftClick(button.bounds.Center.X, button.bounds.Center.Y);
-                        button.visible = false;
+                        button.visible = config.KeepStartupButtons;
                         return;
                     }
                 break;

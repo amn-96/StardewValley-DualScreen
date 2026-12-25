@@ -28,6 +28,7 @@ public partial class ModEntry : Mod
     int pendingRedraws, lastKey;
     long drawTicks, readTicks;
     readonly Stopwatch timer = new();
+    Action<RenderTarget2D, byte[]> readPixels = (target, pixels) => target.GetData(pixels);
 
     public override void Entry(IModHelper helper)
     {
@@ -154,7 +155,7 @@ public partial class ModEntry : Mod
 
         int f = flip;
         var buf = bytes[f];
-        read.GetData(buf);
+        readPixels(read, buf);
         long readDone = timer.Elapsed.Ticks;
 
         ShowFrame(f);
@@ -221,4 +222,6 @@ public class ModConfig
     public bool Diagnostics { get; set; } = false;
     /// <summary>Put the game on the second screen and the panels on the built-in one. Takes effect at launch.</summary>
     public bool SwapScreens { get; set; } = false;
+    /// <summary>Leave New, Load, Co-op and Exit on the game's title screen too.</summary>
+    public bool KeepStartupButtons { get; set; } = false;
 }
