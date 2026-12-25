@@ -51,4 +51,4 @@ To start a save without touching the second screen, set `KeepStartupButtons` to 
 
     N frames: X KB avg, Y KB max, pack Z ms, page round trip A ms avg B ms max, C too big to send
 
-`"Diagnostics": true` in `config.json` also logs slow frames and allocations. Compare a still tab with Aim while walking (the only 30 fps screen). Droid Deck drops lines over 1 MB.
+`"Diagnostics": true` in `config.json` also logs slow frames and allocations. Compare a still tab with Aim while walking (20 redraws a second while moving). Droid Deck drops lines over 1 MB.

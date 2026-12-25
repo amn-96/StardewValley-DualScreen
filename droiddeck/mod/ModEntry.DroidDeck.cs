@@ -13,8 +13,8 @@ public partial class ModEntry
     // The Retroid Pocket Duo layout; the page scales it to whatever panel Droid Deck gives it.
     const int CanvasW = 640, CanvasH = 480, StatsTicks = 60 * 10;
 
-    // Each Aim frame is compressed and sent on the CPU, so 15/s while moving instead of 30.
-    public const int AimBusyInterval = 4;
+    // Each Aim frame is compressed and sent on the CPU, so 20/s while moving instead of 30.
+    public const int AimBusyInterval = 3;
 
     public static bool SystemNightMode { get; private set; }
 

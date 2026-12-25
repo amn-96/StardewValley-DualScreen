@@ -2,7 +2,7 @@
   "format": 1,
   "id": "svdualscreen",
   "name": "SVDualScreen",
-  "version": "0.8.3-spike",
+  "version": "0.8.0",
   "author": "amn96",
   "description": "Touch companion for Stardew Valley: items, location context, bag, crafting, aiming and shops on the bottom screen.",
   "games": [
