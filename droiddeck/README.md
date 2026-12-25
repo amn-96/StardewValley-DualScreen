@@ -16,6 +16,12 @@ bottom screen (Droid Deck 0.9.0 or later, Steam copy of the game).
 Copy the `.ddcompanion` to `Download/DroidDeck/Companions` on the device and import it from More > Companions.
 Turn it on for Stardew Valley, then restart the game. Turn off the `stardew-dual-screen` package first.
 
+## FEX preset
+
+Droid Deck's Extreme presets turn off FEX's self-modifying-code checks, and Stardew (.NET) then spins at launch
+before SMAPI writes a log. The package sets `FEX_SMCCHECKS=mtrack` to keep the checks on. A preset picked for
+Stardew itself still overrides the package.
+
 ## Testing on a single-screen device
 
 Droid Deck needs a second display, so fake one:
