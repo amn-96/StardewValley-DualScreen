@@ -94,8 +94,8 @@ public partial class Panels
         : Showing is Tab.Shipped or Tab.LevelUp ? 2
         : Game1.gameMode == Game1.loadingMode || Showing == Tab.Saving ? 6
         : dragging || listTouch || scrollingTabs ? 2
-        // Aim shows the living world: 30/s while you move or swing, 2/s standing still (water, grass, NPCs).
-        : Showing == Tab.Aim ? (Game1.ticks < aimBusyUntil ? 2 : 30)
+        // Aim shows the living world: fast while you move or swing, 2/s standing still (water, grass, NPCs).
+        : Showing == Tab.Aim ? (Game1.ticks < aimBusyUntil ? ModEntry.AimBusyInterval : 30)
         : 0;
 
     /// <summary>A cheap fingerprint of what the showing screen depends on; the bottom screen redraws when it

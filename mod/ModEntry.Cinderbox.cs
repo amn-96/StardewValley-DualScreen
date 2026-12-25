@@ -21,6 +21,8 @@ public partial class ModEntry
     readonly BitmapDrawable[] drawables = new BitmapDrawable[2];
     readonly Java.Nio.ByteBuffer[] pixels = new Java.Nio.ByteBuffer[2];
 
+    public const int AimBusyInterval = 2;
+
     public static bool SystemNightMode =>
         (Microsoft.Xna.Framework.Game.Activity.Resources.Configuration.UiMode & Android.Content.Res.UiMode.NightMask) == Android.Content.Res.UiMode.NightYes;
 
