@@ -3,6 +3,16 @@
 All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.8.0-beta1] - 2026-12-24
+Pre-release: the panels now also run on Droid Deck.
+
+### Added
+- Droid Deck companion package for the Windows game, with the same panels on Droid Deck's bottom screen. It needs a DroidDeck-Proton build and the Performance + TSO FEX preset.
+- `KeepStartupButtons` option in `config.json` (default `false`): New, Load, Co-op and Exit stay on the game's title screen too.
+
+### Changed
+- The Here tab no longer pulses when it has something to show, so other tabs stop redrawing ten times a second.
+
 ## [0.7.0] - 2026-12-14
 
 ### Added

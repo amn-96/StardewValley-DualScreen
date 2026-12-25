@@ -118,6 +118,8 @@ Every menu goes through the game's own code, so prices, rules and sounds are exa
    (`Mods/ThorDualScreen`), delete it: both draw on the bottom screen.
 3. Start the game from Cinderbox. The bottom screen lights up on the title screen.
 
+To run the panels on Droid Deck with the Steam copy of the game, see [droiddeck/README.md](droiddeck/README.md).
+
 > [!WARNING]
 > Back up `/sdcard/StardewValley/desktop/Saves` before trying any new mod.
 

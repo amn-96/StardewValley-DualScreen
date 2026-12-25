@@ -1,4 +1,4 @@
-# Droid Deck build (spike)
+# Droid Deck build
 
 The same panels as the Cinderbox build, drawn inside the Windows game and streamed to a web page on Droid Deck's
 bottom screen (Droid Deck 0.9.0 or later, Steam copy of the game).
