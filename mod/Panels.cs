@@ -89,16 +89,7 @@ public partial class Panels
     CropPlan cropPlan;
 
     /// <summary>Ticks between redraws for screens that move on their own; 0 = static, redraw only on change.</summary>
-    public int AnimationInterval
-    {
-        get
-        {
-            int interval = ScreenAnimationInterval;
-            return HereGlowing && (interval == 0 || interval > GlowInterval) ? GlowInterval : interval;
-        }
-    }
-
-    int ScreenAnimationInterval =>
+    public int AnimationInterval =>
         TitleAnimating || (Idle && CanSkipEvent) ? 2
         : Showing is Tab.Shipped or Tab.LevelUp ? 2
         : Game1.gameMode == Game1.loadingMode || Showing == Tab.Saving ? 6
@@ -121,7 +112,7 @@ public partial class Panels
         for (int i = 0; i < items.Count; i++)
             if (items[i] is Item it) { h.Add(i); h.Add(it.QualifiedItemId); h.Add(it.Stack); h.Add(it.Quality); }
         h.Add(Game1.player.CurrentToolIndex);
-        h.Add(hereHasContent); h.Add(Pal.IsDark);
+        h.Add(Pal.IsDark);
         if (SkillsOpen) AddSkillsKey(ref h);
         switch (Showing)
         {
@@ -458,7 +449,7 @@ public partial class Panels
             bool on = scrubbing && ScrubTab >= 0 ? i == ScrubTab : visible[i] == shown;
             var tabRect = L.Header.Tab(i);
             int x = tabRect.X - tabScroll, y = on ? 6 : 2;
-            var tint = on ? Pal.Card : visible[i] == Tab.Here && hereHasContent ? Color.Lerp(Pal.IdleTab, Pal.GlowTab, 0.5f * Pulse) : Pal.IdleTab;
+            var tint = on ? Pal.Card : Pal.IdleTab;
             Box(b, BoxSrc, x, y, tabRect.Width, tabRect.Height, tint, 2f);
             TabIcon(b, visible[i], x + 12, y + 12);
             Text(b, Label(visible[i].ToString()), new Vector2(x + 56, y + 16), on ? Pal.Ink : Pal.Faint);
@@ -2557,7 +2548,7 @@ public partial class Panels
             bool using_ = Game1.player.UsingTool;
             if (wasUsingTool && !using_) Crops.Invalidate();
             wasUsingTool = using_;
-            if (Game1.ticks % 30 == 0) RefreshHereContent();
+            if (Showing == Tab.Here && Game1.ticks % 30 == 0) RefreshHereContent();
         }
         if (headerTouch && !scrollingTabs && !scrubbing && Game1.ticks - headerDownTick >= ScrubHoldTicks) scrubbing = true;
         if (pressDown && Game1.ticks - pressTick >= LongPressTicks)

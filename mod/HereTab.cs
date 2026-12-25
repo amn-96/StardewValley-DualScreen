@@ -34,15 +34,7 @@ public partial class Panels
 
     static Item Cached(string qualifiedId) => itemCache.TryGetValue(qualifiedId, out var cached) ? cached : itemCache[qualifiedId] = ItemRegistry.Create(qualifiedId);
 
-    // A tab with something here pulses once a second; 10 redraws a second is smooth enough for a slow fade.
-    const int GlowInterval = 6;
-
-    static float Pulse => 0.5f + 0.5f * MathF.Sin(Game1.ticks / 60f * MathF.Tau);
-
-    bool HereGlowing => hereHasContent && HeaderShown && Showing is Tab shown && shown != Tab.Here && !config.HiddenTabs.Contains(nameof(Tab.Here));
-
-    // Sampled twice a second: what's here and a fingerprint of its state, so the key stays cheap.
-    bool hereHasContent;
+    // A fingerprint of what's here, sampled twice a second so the state key stays cheap.
     int hereContentKey;
 
     void RefreshHereContent()
@@ -61,7 +53,6 @@ public partial class Panels
         var goals = SlayerGoalsHere();
         foreach (var (id, goal) in goals) { h.Add(Killed(goal)); h.Add(AdventureGuild.HasCollectedReward(Game1.player, id)); }
         hereContentKey = h.ToHashCode();
-        hereHasContent = house?.animals.Length > 0 || ShopDoors(Game1.currentLocation).Count > 0 || crops.Crops.Count + crops.Trees.Count > 0 || goals.Count > 0 || fishHere.Count > 0;
     }
 
     void AddHereKey(ref HashCode h)
