@@ -70,7 +70,7 @@ Tab by tab: [feature guide](docs/FEATURES.md).
 
 ### Droid Deck
 
-Droid Deck support is in the 0.8.0 pre-releases.
+Droid Deck support is in beta, from 0.8.0.
 
 1. Download `svdualscreen-<version>.ddcompanion` from the [releases page](../../releases).
 2. Copy it to `Download/DroidDeck/Companions` on the device and import it from **More > Companions**.
