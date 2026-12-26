@@ -1,0 +1,13 @@
+{
+  "id": "svdualscreen",
+  "name": "SVDualScreen",
+  "version": "0.8.0",
+  "author": "amn96",
+  "description": "Day info, items, location context, bag, crafting, tile aiming and touch chests and shops, drawn with the game's own art; a fork of Hung's Thor Dual Screen.",
+  "games": [413150],
+  "gameNames": {"413150": "Stardew Valley"},
+  "permissions": ["commands"],
+  "url": "https://github.com/amn-96/StardewValley-DualScreen/releases/download/v0.8.0/svdualscreen-0.8.0.ddcompanion",
+  "sha256": "9145c6c8e2aac1c2db8a7c8f7b506bbd1985446b9b035f366ce2f308541b1501",
+  "size": 99563
+}
