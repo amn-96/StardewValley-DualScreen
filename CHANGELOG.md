@@ -4,16 +4,18 @@ All notable changes to this project are documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [0.8.0] - 2026-12-25
-The panels now also run on Droid Deck. Droid Deck support is beta: it has only been tried on a simulated second screen, on an AYN Odin 3.
+The panels now also run on Droid Deck. Droid Deck support is beta: it has only been tried on a simulated second screen, on an AYN Odin 3. I cannot test on a Retroid Pocket Duo itself until late January.
 
 ### Added
-- Droid Deck companion package for the Windows game, with the same panels on Droid Deck's bottom screen. It needs a DroidDeck-Proton build and the Performance + TSO FEX preset.
-- On Droid Deck a shorter layout fits the Retroid Pocket Duo under the top bar, and hiding or showing the bar switches layouts.
 - `KeepStartupButtons` option in `config.json` (default `false`): New, Load, Co-op and Exit stay on the game's title screen too.
+
+#### Droid Deck
+- Companion package for the Windows game, with the same panels on Droid Deck's bottom screen. It needs a DroidDeck-Proton build and the Performance + TSO FEX preset.
+- A shorter layout fits the Retroid Pocket Duo under the top bar, and hiding or showing the bar switches layouts.
+- The Aim tab redraws 20 times a second while you move (30 on Cinderbox), to save CPU.
 
 ### Changed
 - The Here tab no longer pulses when it has something to show, so other tabs stop redrawing ten times a second.
-- On Droid Deck the Aim tab redraws 20 times a second while you move instead of 30, to save CPU. Cinderbox stays at 30.
 - On Cinderbox, a second screen shorter than the Duo's gets the compact layout sizes.
 
 ## [0.8.0-beta2] - 2026-12-24
